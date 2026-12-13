@@ -143,3 +143,8 @@ describe('normalizeState', () => {
     expect(normalizeState({ profiles: [], pendingLegacyBest: 'x' }).pendingLegacyBest).toBeNull();
   });
 });
+
+test('normalizeState drops empty and duplicate ids', () => {
+  const s = normalizeState({ profiles: [{ id: '', name: 'x' }, { id: 'a', name: 'ראשון' }, { id: 'a', name: 'כפול' }] });
+  expect(s.profiles.map((p) => [p.id, p.name])).toEqual([['a', 'ראשון']]);
+});

@@ -55,8 +55,9 @@ test('saveState never throws', () => {
   expect(() => saveState(broken, createInitialState())).not.toThrow();
 });
 
-test('getStore falls back to memory when localStorage throws', () => {
-  vi.stubGlobal('window', { localStorage: { setItem() { throw new Error('blocked'); }, getItem: () => null, removeItem() {} } });
+test('getStore falls back to memory when localStorage cannot even be read (blocked)', () => {
+  const blocked = () => { throw new Error('blocked'); };
+  vi.stubGlobal('window', { localStorage: { setItem: blocked, getItem: blocked, removeItem: blocked } });
   const store = getStore();
   store.setItem('k', 'v');
   expect(store.getItem('k')).toBe('v');
@@ -66,4 +67,13 @@ test('getStore uses localStorage when it works', () => {
   const ls = createMemoryStore();
   vi.stubGlobal('window', { localStorage: ls });
   expect(getStore()).toBe(ls);
+});
+
+test('a full storage still loads saved players (read works, write fails)', () => {
+  const real = createMemoryStore();
+  const { state } = addProfile(createInitialState(), { name: 'נועה', grade: 1, character: 'cat' }, () => 'a', () => 5);
+  saveState(real, state);
+  const full = { getItem: (k) => real.getItem(k), setItem() { throw new Error('QuotaExceededError'); }, removeItem: (k) => real.removeItem(k) };
+  vi.stubGlobal('window', { localStorage: full });
+  expect(loadState(getStore()).profiles.map((p) => p.name)).toEqual(['נועה']);
 });

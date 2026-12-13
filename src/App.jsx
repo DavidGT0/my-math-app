@@ -18,8 +18,9 @@ function App() {
     const profileCount = state.profiles.length;
 
     // A screen pointing at a player that no longer exists falls back to the start.
-    const requestedProfile = requestedScreen.profileId ? getProfile(state, requestedScreen.profileId) : undefined;
-    const screen = requestedScreen.profileId && !requestedProfile ? initialScreen(profileCount) : requestedScreen;
+    const pointsAtProfile = requestedScreen.profileId != null;
+    const requestedProfile = pointsAtProfile ? getProfile(state, requestedScreen.profileId) : undefined;
+    const screen = pointsAtProfile && !requestedProfile ? initialScreen(profileCount) : requestedScreen;
     const profile = requestedProfile;
 
     useEffect(() => saveState(store, state), [store, state]);

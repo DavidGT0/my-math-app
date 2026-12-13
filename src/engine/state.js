@@ -39,8 +39,10 @@ function normalizeProfile(p) {
 /** Turns anything read from storage into a valid AppState. @returns {AppState} */
 export function normalizeState(raw) {
   if (!isPlainObject(raw) || !Array.isArray(raw.profiles)) return createInitialState();
+  const seen = new Set();
   const profiles = raw.profiles
-    .filter((p) => isPlainObject(p) && typeof p.id === 'string')
+    .filter((p) => isPlainObject(p) && typeof p.id === 'string' && p.id !== '')
+    .filter((p) => !seen.has(p.id) && seen.add(p.id))
     .slice(0, MAX_PROFILES)
     .map(normalizeProfile);
   return {

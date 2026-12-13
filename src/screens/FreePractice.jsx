@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Character from '../art/Character';
 import NumberPad from '../components/NumberPad';
 import { generateExercise, isCorrect, OPERATORS, RANGES, ROUND_SECONDS } from '../engine/freePractice';
-import { applyKey } from '../engine/numberPad';
+import { applyKey, handlePhysicalKey } from '../engine/numberPad';
 import { FREE_PRACTICE_COPY as T } from '../copy';
 
 // Today's game (pick an operation and range, beat the clock), now inside the adventure app.
@@ -72,11 +72,7 @@ export default function FreePractice({ profile, onRoundEnd, onExit }) {
     // A physical keyboard also works (website on a computer).
     useEffect(() => {
         if (!gameStarted) return undefined;
-        const onKeyDown = (e) => {
-            if (/^[0-9]$/.test(e.key)) pressKey(e.key);
-            else if (e.key === 'Backspace') pressKey('del');
-            else if (e.key === 'Enter') pressKey('ok');
-        };
+        const onKeyDown = (e) => handlePhysicalKey(e, pressKey);
         window.addEventListener('keydown', onKeyDown);
         return () => window.removeEventListener('keydown', onKeyDown);
     }, [gameStarted, pressKey]);

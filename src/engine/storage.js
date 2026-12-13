@@ -13,13 +13,13 @@ export function createMemoryStore() {
   };
 }
 
+// Uses localStorage whenever it can be read. A full storage (writes fail) still shows saved players;
+// saveState swallows the write errors. Only an unreadable or missing storage falls back to memory.
 export function getStore() {
   try {
     const ls = globalThis.window?.localStorage;
     if (!ls) return createMemoryStore();
-    const probe = '__mathAdventure_probe__';
-    ls.setItem(probe, '1');
-    ls.removeItem(probe);
+    ls.getItem(STORAGE_KEY);
     return ls;
   } catch {
     return createMemoryStore();
