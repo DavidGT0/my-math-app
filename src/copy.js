@@ -27,3 +27,19 @@ export const PROFILE_COPY = {
         other: 'משהו השתבש',
     },
 };
+
+export const FREE_PRACTICE_COPY = {
+    title: 'חשבון בכיף! 🎈',
+    best: 'שיא נוכחי: ⭐',
+    timerLabel: 'טיימר:',
+    timerOn: 'פעיל',
+    timerOff: 'כבוי',
+    start: 'קדימה לשחק! 🚀',
+    ready: 'יאללה, נתחיל! 🚀',
+    correct: 'כל הכבוד! 🏆',
+    wrong: 'ננסה שוב! 💪',
+    stop: 'סיום 🛑',
+    homeAria: 'הביתה',
+    deleteAria: 'מחיקה',
+    checkAria: 'בדיקה',
+};

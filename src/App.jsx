@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { getStore, loadState, saveState } from './engine/storage';
-import { addProfile, updateProfile, deleteProfile, getProfile } from './engine/state';
+import { addProfile, updateProfile, deleteProfile, getProfile, recordFreePracticeRound } from './engine/state';
 import { initialScreen, backTarget } from './engine/navigation';
 import ProfilePicker from './screens/ProfilePicker';
 import ProfileForm from './screens/ProfileForm';
 import Home from './screens/Home';
+import FreePractice from './screens/FreePractice';
 import './App.css';
 import './screens/screens.css';
 
@@ -81,11 +82,12 @@ function App() {
             );
             break;
         case 'free-practice':
-            // Replaced by the FreePractice screen in Task 5.
             content = (
-                <div className="screen">
-                    <button className="sticker-btn" onClick={() => setScreen({ name: 'home', profileId: profile.id })}>🏠</button>
-                </div>
+                <FreePractice
+                    profile={profile}
+                    onRoundEnd={(round) => setState((s) => recordFreePracticeRound(s, profile.id, round))}
+                    onExit={() => setScreen({ name: 'home', profileId: profile.id })}
+                />
             );
             break;
         default:

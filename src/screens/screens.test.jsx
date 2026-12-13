@@ -34,3 +34,23 @@ test('dialog buttons never submit a surrounding form', async () => {
   expect(buttons).toHaveLength(2);
   for (const b of buttons) expect(b).toContain('type="button"');
 });
+
+test('number pad has 12 keys including every digit', async () => {
+  const { default: NumberPad } = await import('../components/NumberPad');
+  const html = renderToStaticMarkup(<NumberPad onKey={noop} />);
+  expect(html.match(/<button/g)).toHaveLength(12);
+  for (let d = 0; d <= 9; d++) expect(html).toContain(`>${d}</button>`);
+});
+
+test('free practice shows this player\'s best score', async () => {
+  const { default: FreePractice } = await import('./FreePractice');
+  const p = { ...profile('a', 'נועה'), freePracticeBest: 7 };
+  const html = renderToStaticMarkup(<FreePractice profile={p} onRoundEnd={noop} onExit={noop} />);
+  expect(html).toMatch(/⭐\s*(<!-- -->)?\s*7/);
+});
+
+test('free practice wording is gender-neutral', async () => {
+  const { FREE_PRACTICE_COPY } = await import('../copy');
+  expect(FREE_PRACTICE_COPY.wrong).toBe('ננסה שוב! 💪');
+  expect(FREE_PRACTICE_COPY.stop).toBe('סיום 🛑');
+});
