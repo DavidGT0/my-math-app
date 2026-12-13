@@ -22,3 +22,14 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Android signing keys
+*.jks
+*.keystore
+keystore.properties
+
+# Brainstorm mockups
+.superpowers/
+
+# Browser check screenshots
+.playwright-mcp/

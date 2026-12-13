@@ -2,7 +2,9 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
 // https://vite.dev/config/
-export default defineConfig({
+// GitHub Pages serves the site from /my-math-app/, while the Android app
+// loads the files locally, so it needs relative paths ('npm run build:android').
+export default defineConfig(({ mode }) => ({
   plugins: [react()],
-  base: '/my-math-app/',
-})
+  base: mode === 'android' ? './' : '/my-math-app/',
+}))
