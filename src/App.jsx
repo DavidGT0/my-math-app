@@ -1,167 +1,98 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
-import { generateExercise } from './engine/freePractice';
+import { useEffect, useState } from 'react';
+import { App as CapacitorApp } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
+import { getStore, loadState, saveState } from './engine/storage';
+import { addProfile, updateProfile, deleteProfile, getProfile } from './engine/state';
+import { initialScreen, backTarget } from './engine/navigation';
+import ProfilePicker from './screens/ProfilePicker';
+import ProfileForm from './screens/ProfileForm';
+import Home from './screens/Home';
 import './App.css';
+import './screens/screens.css';
 
 function App() {
-    const [difficulty, setDifficulty] = useState(10);
-    const [operator, setOperator] = useState('+');
-    const [nums, setNums] = useState({ n1: 0, n2: 0 });
-    const [score, setScore] = useState(0);
-    const [bestScore, setBestScore] = useState(() => {
-        const saved = localStorage.getItem('mathGameBestScore');
-        return saved ? parseInt(saved) : 0;
-    });
-    const [timeLeft, setTimeLeft] = useState(30);
-    const [gameStarted, setGameStarted] = useState(false);
-    const [useTimer, setUseTimer] = useState(true);
-    const [inputValue, setInputValue] = useState('');
-    const [feedback, setFeedback] = useState({ text: '', type: '' });
-    const inputRef = useRef(null);
+    const [store] = useState(getStore);
+    const [state, setState] = useState(() => loadState(store));
+    const [requestedScreen, setScreen] = useState(() => initialScreen(state.profiles.length));
+    const profileCount = state.profiles.length;
 
-    const scoreRef = useRef(score);
+    // A screen pointing at a player that no longer exists falls back to the start.
+    const requestedProfile = requestedScreen.profileId ? getProfile(state, requestedScreen.profileId) : undefined;
+    const screen = requestedScreen.profileId && !requestedProfile ? initialScreen(profileCount) : requestedScreen;
+    const profile = requestedProfile;
+
+    useEffect(() => saveState(store, state), [store, state]);
+
+    // Android hardware back button: go one screen back, leave the app only from the first screen.
     useEffect(() => {
-        scoreRef.current = score;
-    }, [score]);
-
-    const startGame = () => {
-        setScore(0);
-        setTimeLeft(30);
-        setGameStarted(true);
-        setInputValue('');
-        setFeedback({ text: '', type: '' });
-        setNums(generateExercise(difficulty, operator));
-        setTimeout(() => inputRef.current?.focus(), 100);
-    };
-
-    const handleStopGame = useCallback(() => {
-        const finalScore = scoreRef.current;
-        setBestScore(currentBest => {
-            if (useTimer && finalScore > currentBest) {
-                localStorage.setItem('mathGameBestScore', finalScore.toString());
-                return finalScore;
-            }
-            return currentBest;
+        if (!Capacitor.isNativePlatform()) return undefined;
+        const listener = CapacitorApp.addListener('backButton', () => {
+            const target = backTarget(screen, profileCount);
+            if (target) setScreen(target);
+            else CapacitorApp.exitApp();
         });
-        setGameStarted(false);
-    }, [useTimer]); 
+        return () => { listener.then((l) => l.remove()); };
+    }, [screen, profileCount]);
 
-    const handleCheck = () => {
-        if (!inputValue) return;
-
-        let correct;
-        const { n1, n2 } = nums;
-
-        switch (operator) {
-            case '+': correct = n1 + n2; break;
-            case '-': correct = n1 - n2; break;
-            case '×': correct = n1 * n2; break;
-            case '÷': correct = n1 / n2; break;
-            default: correct = 0;
+    let content;
+    switch (screen.name) {
+        case 'picker':
+            content = (
+                <ProfilePicker
+                    profiles={state.profiles}
+                    onPick={(id) => setScreen({ name: 'home', profileId: id })}
+                    onAdd={() => setScreen({ name: 'profile-form' })}
+                    onEdit={(id) => setScreen({ name: 'profile-form', editingId: id })}
+                />
+            );
+            break;
+        case 'profile-form': {
+            const editing = screen.editingId ? getProfile(state, screen.editingId) : undefined;
+            content = (
+                <ProfileForm
+                    key={screen.editingId ?? 'new'}
+                    mode={editing ? 'edit' : 'create'}
+                    initial={editing}
+                    isFirstProfile={profileCount === 0}
+                    onCancel={profileCount > 0 ? () => setScreen({ name: 'picker' }) : undefined}
+                    onSubmit={(input) => {
+                        const res = editing ? updateProfile(state, editing.id, input) : addProfile(state, input);
+                        if (!res.ok) return res.error;
+                        setState(res.state);
+                        setScreen(editing ? { name: 'picker' } : { name: 'home', profileId: res.profileId });
+                        return null;
+                    }}
+                    onDelete={editing ? () => {
+                        const next = deleteProfile(state, editing.id);
+                        setState(next);
+                        setScreen(initialScreen(next.profiles.length));
+                    } : undefined}
+                />
+            );
+            break;
         }
-
-        if (parseInt(inputValue) === correct) {
-            setScore(s => s + 1);
-            setNums(generateExercise(difficulty, operator));
-            setInputValue('');
-            setFeedback({ text: 'כל הכבוד! 🏆', type: 'success' });
-        } else {
-            setInputValue('');
-            setFeedback({ text: 'נסה שוב! 💪', type: 'error' });
-        }
-        inputRef.current?.focus();
-    };
-
-    useEffect(() => {
-        let timer;
-
-        if (gameStarted && useTimer) {
-            timer = setInterval(() => {
-                setTimeLeft((prev) => {
-                    if (prev <= 1) {
-                        clearInterval(timer);
-                        handleStopGame();
-                        return 0;
-                    }
-                    return prev - 1;
-                });
-            }, 1000);
-        }
-
-        return () => clearInterval(timer);
-    }, [gameStarted, useTimer, handleStopGame]); 
-
-    return (
-        <div className="game-container">
-            <h1 className="game-title">חשבון בכיף! 🎈</h1>
-
-            {!gameStarted ? (
-                <div className="setup-screen">
-                    {useTimer && (
-                        <div className="best-score-badge">
-                            שיא נוכחי: ⭐ {bestScore}
-                        </div>
-                    )}
-
-                    <div className="section-box box-red">
-                        {['+', '-', '×', '÷'].map(op => (
-                            <button key={op} className={`kid-btn ${operator === op ? 'active' : ''}`} onClick={() => setOperator(op)}>{op}</button>
-                        ))}
-                    </div>
-
-                    <div className="section-box box-blue">
-                        {[10, 100, 1000].map(d => (
-                            <button key={d} className={`kid-btn ${difficulty === d ? 'active' : ''}`} onClick={() => setDifficulty(d)}>{d}</button>
-                        ))}
-                    </div>
-
-                    <div className="section-box box-yellow">
-                        <span className="label-text">טיימר:</span>
-                        <div className={`switch ${useTimer ? 'on' : 'off'}`} onClick={() => setUseTimer(!useTimer)}>
-                            <div className="handle"></div>
-                        </div>
-                        <span className="timer-text">{useTimer ? "פעיל" : "כבוי"}</span>
-                    </div>
-
-                    <button className="start-btn-big" onClick={startGame}>קדימה לשחק! 🚀</button>
+        case 'home':
+            content = (
+                <Home
+                    profile={profile}
+                    onFreePractice={() => setScreen({ name: 'free-practice', profileId: profile.id })}
+                    onSwitchPlayer={() => setScreen({ name: 'picker' })}
+                />
+            );
+            break;
+        case 'free-practice':
+            // Replaced by the FreePractice screen in Task 5.
+            content = (
+                <div className="screen">
+                    <button className="sticker-btn" onClick={() => setScreen({ name: 'home', profileId: profile.id })}>🏠</button>
                 </div>
-            ) : (
-                <div className="play-screen">
-                    <div className="stats-container">
-                        <div className="stat-bubble">⭐ {score}</div>
-                        {useTimer && <div className="stat-bubble timer-bubble">⏱️ {timeLeft}</div>}
-                    </div>
+            );
+            break;
+        default:
+            content = null;
+    }
 
-                    <div className="exercise-display" dir="ltr">
-                        {nums.n1} {operator} {nums.n2} =
-                    </div>
-
-                    <div className="input-container">
-                        <input
-                            type="number"
-                            ref={inputRef}
-                            value={inputValue}
-                            onChange={(e) => {
-                                setInputValue(e.target.value);
-                                setFeedback({ text: '', type: '' });
-                            }}
-                            onKeyUp={(e) => e.key === 'Enter' && handleCheck()}
-                            autoFocus
-                            className="answer-input"
-                            placeholder="?"
-                            inputMode="numeric"
-                        />
-                    </div>
-
-                    <div className="feedback-container">
-                        {feedback.text && <span className={`feedback-msg ${feedback.type}`}>{feedback.text}</span>}
-                    </div>
-
-                    <button className="check-btn-big" onClick={handleCheck}>בדיקה! ✅</button>
-                    <button className="stop-btn-big" onClick={handleStopGame}>עצור משחק 🛑</button>
-                </div>
-            )}
-        </div>
-    );
+    return <div className="game-container">{content}</div>;
 }
 
 export default App;
