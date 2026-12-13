@@ -1,0 +1,6 @@
+/* Styles for the adventure screens and shared components. */
+
+.character {
+    filter: drop-shadow(4px 4px 0 #2f2f2f);
+    flex-shrink: 0;
+}
