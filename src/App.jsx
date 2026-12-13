@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { generateExercise } from './utils/mathUtils';
+import { generateExercise } from './engine/freePractice';
 import './App.css';
 
 function App() {
