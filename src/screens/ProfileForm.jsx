@@ -61,7 +61,7 @@ export default function ProfileForm({ mode, initial, isFirstProfile = false, onS
                             aria-pressed={character === c.id}
                             onClick={() => setCharacter(c.id)}
                         >
-                            <Character id={c.id} size={64} />
+                            <Character id={c.id} size={52} />
                             <span>{c.label}</span>
                         </button>
                     ))}

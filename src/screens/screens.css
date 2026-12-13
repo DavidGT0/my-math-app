@@ -231,3 +231,10 @@
 .pad-key.del { background: #ffe66d; }
 .pad-key.ok { background: #66bb6a; color: #fff; }
 .free-practice.playing .number-pad { margin-top: auto; }
+
+/* Compact form so everything fits on a phone without scrolling. */
+.profile-form { gap: 10px; }
+.profile-form .screen-title { font-size: 2rem; margin: 0; }
+.profile-form .choice-row { flex-wrap: nowrap; gap: 6px; }
+.profile-form .choice-row .kid-btn { flex: 1; min-width: 0; padding: 4px 0; font-size: 1.2rem; }
+.profile-form .char-tile { padding: 4px; }
