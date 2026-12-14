@@ -494,3 +494,30 @@ button.stage-node { cursor: pointer; }
 .home-single { display: flex; flex-direction: column; }
 .home-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
 .home-row .sticker-btn { padding-inline: 6px; white-space: nowrap; }
+
+/* Celebrations. Every animation ends in the element's normal state. */
+.pet-body { display: inline-flex; }
+.cheer { animation: cheer 500ms ease-out; }
+@keyframes cheer {
+    0%, 100% { transform: translateY(0) scale(1); }
+    35% { transform: translateY(-18px) scale(1.06); }
+    65% { transform: translateY(0) scale(.97); }
+}
+.summary-stars .star:not(.faded) { animation: star-in 450ms ease-out both; }
+.summary-stars .star:nth-child(2) { animation-delay: 150ms; }
+.summary-stars .star:nth-child(3) { animation-delay: 300ms; }
+@keyframes star-in {
+    0% { transform: scale(0) rotate(-30deg); opacity: 0; }
+    70% { transform: scale(1.25) rotate(8deg); opacity: 1; }
+    100% { transform: scale(1) rotate(0); opacity: 1; }
+}
+.duel-dot.filled { animation: pop 300ms; }
+.duel-result { animation: star-in 450ms ease-out both; }
+
+/* For anyone who asked the system for less motion: nothing moves, everything is in place. */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+}
