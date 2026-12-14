@@ -133,3 +133,16 @@ export const PUZZLE_COPY = {
         ],
     },
 };
+
+export const DUEL_COPY = {
+    duel: '⚔️ דו-קרב',
+    pickOpponent: 'עם מי נשחק?',
+    firstTo: 'מי שמגיע ראשון ל-10 תשובות נכונות מקבל גביע!',
+    wait: 'רגע... 🙂',
+    trophyFor: '🏆 הגביע של {name}!',
+    again: 'עוד סיבוב',
+    home: 'הביתה',
+    exitAria: 'יציאה',
+    backAria: 'חזרה',
+    trophiesAria: 'גביעים',
+};

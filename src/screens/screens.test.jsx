@@ -184,3 +184,39 @@ test('story pictures only for small numbers', async () => {
   expect(minus.match(/class="story-object faded/g)).toHaveLength(2);
   expect(story('+', 3, 4)).toContain('לינשוף');
 });
+
+test('home shows the duel button only when a duel is possible', () => {
+  const p = profile('a', 'א');
+  expect(renderToStaticMarkup(<Home profile={p} canDuel onDuel={noop} />)).toContain('דו-קרב');
+  expect(renderToStaticMarkup(<Home profile={p} canDuel={false} onDuel={noop} />)).not.toContain('דו-קרב');
+});
+
+test('home shows the trophy counter once there are trophies', () => {
+  expect(renderToStaticMarkup(<Home profile={{ ...profile('a', 'א'), trophies: 3 }} />)).toContain('🏆 3');
+  expect(renderToStaticMarkup(<Home profile={{ ...profile('a', 'א'), trophies: 0 }} />)).not.toContain('🏆');
+});
+
+test('duel setup lists the other players', async () => {
+  const { default: DuelSetup } = await import('./DuelSetup');
+  const html = renderToStaticMarkup(
+    <DuelSetup profile={profile('a', 'א')} others={[profile('b', 'בבב'), profile('c', 'גגג')]} onPick={noop} onBack={noop} />,
+  );
+  expect(html).toContain('בבב');
+  expect(html).toContain('גגג');
+  expect(html).toContain('עם מי נשחק?');
+});
+
+test('the duel splits the screen: top half turned, 4 tiles and 10 dots each', async () => {
+  const { default: Duel } = await import('./Duel');
+  const { createBrain } = await import('../engine/brain');
+  const players = [{ ...profile('a', 'אאא'), brain: createBrain(1) }, { ...profile('b', 'בבב'), brain: createBrain(4) }];
+  const html = renderToStaticMarkup(<Duel players={players} onWin={noop} onAgain={noop} onExit={noop} />);
+  expect(html.match(/class="duel-half top"/g)).toHaveLength(1);
+  expect(html.match(/class="duel-half bottom"/g)).toHaveLength(1);
+  expect(html.match(/class="choice-tile /g)).toHaveLength(8);
+  expect(html.match(/class="duel-dot/g)).toHaveLength(20);
+  expect(html).toContain('אאא');
+  expect(html).toContain('בבב');
+  // the top half belongs to the second player
+  expect(html.indexOf('בבב')).toBeLessThan(html.indexOf('אאא'));
+});
