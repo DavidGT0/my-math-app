@@ -2,8 +2,9 @@ import { test, expect, describe } from 'vitest';
 import {
   MAX_PROFILES, NAME_MAX_LENGTH, GRADES, CHARACTER_IDS,
   createInitialState, normalizeState, validateProfileInput,
-  addProfile, updateProfile, deleteProfile, getProfile, recordFreePracticeRound, recordStage,
+  addProfile, updateProfile, deleteProfile, getProfile, recordFreePracticeRound, recordStage, stageReward,
 } from './state';
+import { createJourney } from './journey';
 import { createBrain } from './brain';
 
 const idMaker = () => { const ids = ['a', 'b', 'c', 'd', 'e']; return () => ids.shift(); };
@@ -189,5 +190,69 @@ describe('the brain on each profile', () => {
     expect(getProfile(after, 'a').brain.mastery.tens100).toBe(6);
     expect(getProfile(after, 'b')).toBe(getProfile(s, 'b'));
     expect(recordStage(s, 'zz', [])).toBe(s);
+  });
+});
+
+describe('journey and stars on each profile', () => {
+  const exercise = { skill: 'tens100', op: '+', a: 10, b: 20, answer: 30 };
+  const results = [{ exercise, mode: 'choice', firstTryCorrect: true }];
+  const withJourney = (forest) => {
+    const s = withProfiles(['נועה']);
+    return { ...s, profiles: [{ ...s.profiles[0], journey: { ...createJourney(), forest } }] };
+  };
+
+  test('a new profile starts with an empty journey and no stars', () => {
+    const p = getProfile(withProfiles(['נועה']), 'a');
+    expect(p.journey).toEqual(createJourney());
+    expect(p.stars).toEqual({ balance: 0, total: 0 });
+  });
+
+  test('profiles saved before phase 3 load with an empty journey', () => {
+    const s = normalizeState({ profiles: [
+      { id: 'a', name: 'א', grade: 2 },
+      { id: 'b', name: 'ב', grade: 2, stars: { balance: 7, total: 3 } },
+      { id: 'c', name: 'ג', grade: 2, stars: 'x', journey: { forest: [3, 'x'] } },
+    ] });
+    expect(s.profiles[0].journey).toEqual(createJourney());
+    expect(s.profiles[0].stars).toEqual({ balance: 0, total: 0 });
+    expect(s.profiles[1].stars).toEqual({ balance: 7, total: 7 });
+    expect(s.profiles[2].stars).toEqual({ balance: 0, total: 0 });
+    expect(s.profiles[2].journey.forest).toEqual([3]);
+  });
+
+  test('recordStage with a place pays stars and moves the journey on', () => {
+    const s = recordStage(withProfiles(['נועה']), 'a', results, { worldId: 'forest', index: 0, stars: 3 });
+    const p = getProfile(s, 'a');
+    expect(p.journey.forest).toEqual([3]);
+    expect(p.stars).toEqual({ balance: 3, total: 3 });
+    expect(p.brain.mastery.tens100).toBe(6);
+  });
+
+  test('the 5th stage pays the chest too', () => {
+    const s = recordStage(withJourney([3, 3, 3, 3]), 'a', results, { worldId: 'forest', index: 4, stars: 2 });
+    expect(getProfile(s, 'a').stars).toEqual({ balance: 7, total: 7 });
+  });
+
+  test('a replay that does not improve pays nothing but still teaches the brain', () => {
+    const s = recordStage(withJourney([3]), 'a', results, { worldId: 'forest', index: 0, stars: 2 });
+    const p = getProfile(s, 'a');
+    expect(p.stars).toEqual({ balance: 0, total: 0 });
+    expect(p.brain.mastery.tens100).toBe(6);
+  });
+
+  test('stageReward predicts what recordStage pays', () => {
+    const s = withJourney([3, 3, 3, 1]);
+    for (const place of [{ worldId: 'forest', index: 4, stars: 2 }, { worldId: 'forest', index: 3, stars: 3 }, { worldId: 'sea', index: 0, stars: 1 }]) {
+      const reward = stageReward(getProfile(s, 'a'), place);
+      const paid = getProfile(recordStage(s, 'a', results, place), 'a').stars.balance;
+      expect(paid).toBe(reward.gained + reward.chestBonus);
+    }
+  });
+
+  test('recordStage without a place changes only the brain', () => {
+    const s = withProfiles(['נועה']);
+    const p = getProfile(recordStage(s, 'a', results), 'a');
+    expect(p.journey).toBe(getProfile(s, 'a').journey);
+    expect(p.stars).toEqual({ balance: 0, total: 0 });
   });
 });

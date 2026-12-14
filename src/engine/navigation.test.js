@@ -27,3 +27,9 @@ test('back from free practice goes home for the same player', () => {
 test('back from a stage goes home and saves nothing', () => {
   expect(backTarget({ name: 'stage', profileId: 'a' }, 1)).toEqual({ name: 'home', profileId: 'a' });
 });
+
+test('back through the journey: stage → path → worlds → home', () => {
+  expect(backTarget({ name: 'stage', profileId: 'a', worldId: 'sea', index: 2 }, 1)).toEqual({ name: 'world', profileId: 'a', worldId: 'sea' });
+  expect(backTarget({ name: 'world', profileId: 'a', worldId: 'sea' }, 1)).toEqual({ name: 'worlds', profileId: 'a' });
+  expect(backTarget({ name: 'worlds', profileId: 'a' }, 1)).toEqual({ name: 'home', profileId: 'a' });
+});

@@ -1,9 +1,11 @@
 // App state: players (profiles) and their saved data. Pure functions only.
 import { createBrain, adjustBrainForGrade, normalizeBrain, applyStageResults } from './brain';
+import { createJourney, normalizeJourney, completeStage } from './journey';
 
 /**
  * @typedef {{ id: string, name: string, grade: number, character: string,
- *             createdAt: number, freePracticeBest: number, brain: import('./brain').Brain }} Profile
+ *             createdAt: number, freePracticeBest: number, brain: import('./brain').Brain,
+ *             journey: import('./journey').Journey, stars: { balance: number, total: number } }} Profile
  * @typedef {{ version: 1, profiles: Profile[], pendingLegacyBest: number|null }} AppState
  */
 
@@ -36,7 +38,15 @@ function normalizeProfile(p) {
     createdAt: typeof p.createdAt === 'number' ? p.createdAt : 0,
     freePracticeBest: isNonNegInt(p.freePracticeBest) ? p.freePracticeBest : 0,
     brain: normalizeBrain(p.brain, grade),
+    journey: normalizeJourney(p.journey),
+    stars: normalizeStars(p.stars),
   };
+}
+
+function normalizeStars(raw) {
+  const balance = isPlainObject(raw) && isNonNegInt(raw.balance) ? raw.balance : 0;
+  const total = isPlainObject(raw) && isNonNegInt(raw.total) ? raw.total : 0;
+  return { balance, total: Math.max(total, balance) };
 }
 
 /** Turns anything read from storage into a valid AppState. @returns {AppState} */
@@ -83,6 +93,8 @@ export function addProfile(state, input, makeId = defaultMakeId, now = Date.now)
     createdAt: now(),
     freePracticeBest: state.pendingLegacyBest ?? 0,
     brain: createBrain(check.value.grade),
+    journey: createJourney(),
+    stars: { balance: 0, total: 0 },
   };
   return {
     ok: true,
@@ -120,11 +132,27 @@ export function recordFreePracticeRound(state, id, { score, timed }) {
   };
 }
 
-/** Teaches the player's brain what a finished stage showed. */
-export function recordStage(state, id, results) {
+/** The stars a finished stage at `place` ({ worldId, index, stars }) pays this profile. */
+export function stageReward(profile, place) {
+  const { gained, chestBonus, worldComplete } = completeStage(profile.journey, place.worldId, place.index, place.stars);
+  return { gained, chestBonus, worldComplete };
+}
+
+/**
+ * Records a finished stage: the brain always learns from it; with a journey `place`
+ * the path moves on and the stars are paid (spendable balance and all-time total).
+ */
+export function recordStage(state, id, results, place) {
   if (!getProfile(state, id)) return state;
   return {
     ...state,
-    profiles: state.profiles.map((p) => (p.id === id ? { ...p, brain: applyStageResults(p.brain, results) } : p)),
+    profiles: state.profiles.map((p) => {
+      if (p.id !== id) return p;
+      const next = { ...p, brain: applyStageResults(p.brain, results) };
+      if (!place) return next;
+      const { journey, gained, chestBonus } = completeStage(p.journey, place.worldId, place.index, place.stars);
+      const paid = gained + chestBonus;
+      return { ...next, journey, stars: { balance: p.stars.balance + paid, total: p.stars.total + paid } };
+    }),
   };
 }
