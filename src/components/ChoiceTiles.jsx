@@ -6,7 +6,12 @@
 export default function ChoiceTiles({ choices, onPick, onPointerPick, disabled = false, leaving = [] }) {
     const handlers = (value) => (onPointerPick
         ? {
-            onPointerDown: (e) => { e.preventDefault(); onPointerPick(value); },
+            onPointerDown: (e) => {
+                // Only a finger, a pen or the main mouse button answers (not a right or middle click).
+                if (e.button !== 0) return;
+                e.preventDefault();
+                onPointerPick(value);
+            },
             onClick: (e) => { if (e.detail === 0) onPointerPick(value); },
         }
         : { onClick: () => onPick(value) });

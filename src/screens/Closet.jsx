@@ -1,18 +1,28 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Character from '../art/Character';
 import { ItemIcon } from '../art/items';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { ITEMS, SLOTS, isUnlocked, lookOf } from '../engine/closet';
 import { CLOSET_COPY as C, JOURNEY_COPY as J } from '../copy';
 
+// After the buy dialog closes, a quick second tap would land on the tile under it: ignore tiles that long.
+const DIALOG_GUARD_MS = 400;
+const clock = () => Date.now();
+
 // Buy items with stars and dress the character: one item on the head, the face and the neck.
 export default function Closet({ profile, onBuy, onWear, onBack }) {
     const [buying, setBuying] = useState(null);
     const [message, setMessage] = useState('');
+    const quietUntilRef = useRef(0);
+    const closeDialog = () => {
+        quietUntilRef.current = clock() + DIALOG_GUARD_MS;
+        setBuying(null);
+    };
     const { closet, journey, stars } = profile;
     const look = lookOf(profile);
 
     const tap = (item) => {
+        if (clock() < quietUntilRef.current) return;
         if (isUnlocked(closet, journey, item.id)) {
             setMessage('');
             onWear(item.id);
@@ -74,10 +84,10 @@ export default function Closet({ profile, onBuy, onWear, onBack }) {
                     confirmKind="primary"
                     onConfirm={() => {
                         const error = onBuy(buying.id);
-                        setBuying(null);
+                        closeDialog();
                         if (error === 'not-enough-stars') setMessage(C.needMore.replace('{n}', buying.price - stars.balance));
                     }}
-                    onCancel={() => setBuying(null)}
+                    onCancel={closeDialog}
                 />
             )}
         </div>

@@ -114,7 +114,11 @@ function App() {
                     onBuy={(itemId) => {
                         const res = buyItem(state, profile.id, itemId);
                         if (!res.ok) return res.error;
-                        setState(res.state);
+                        // Applied to the latest state, in case anything changed since this render.
+                        setState((s) => {
+                            const latest = buyItem(s, profile.id, itemId);
+                            return latest.ok ? latest.state : s;
+                        });
                         return null;
                     }}
                     onWear={(itemId) => setState((s) => toggleWear(s, profile.id, itemId))}
