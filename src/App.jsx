@@ -9,6 +9,8 @@ import ProfileForm from './screens/ProfileForm';
 import Home from './screens/Home';
 import FreePractice from './screens/FreePractice';
 import Stage from './screens/Stage';
+import WorldPicker from './screens/WorldPicker';
+import WorldPath from './screens/WorldPath';
 import './App.css';
 import './screens/screens.css';
 
@@ -82,10 +84,7 @@ function App() {
                     profile={profile}
                     onFreePractice={() => setScreen({ name: 'free-practice', profileId: profile.id })}
                     onSwitchPlayer={() => setScreen({ name: 'picker' })}
-                    onStage={() => {
-                        setStageVisit((v) => v + 1);
-                        setScreen({ name: 'stage', profileId: profile.id });
-                    }}
+                    onJourney={() => setScreen({ name: 'worlds', profileId: profile.id })}
                 />
             );
             break;
@@ -98,16 +97,44 @@ function App() {
                 />
             );
             break;
-        case 'stage':
+        case 'worlds':
+            content = (
+                <WorldPicker
+                    profile={profile}
+                    onPick={(worldId) => setScreen({ name: 'world', profileId: profile.id, worldId })}
+                    onBack={() => setScreen({ name: 'home', profileId: profile.id })}
+                />
+            );
+            break;
+        case 'world':
+            content = (
+                <WorldPath
+                    profile={profile}
+                    worldId={screen.worldId}
+                    onPlay={(index) => {
+                        setStageVisit((v) => v + 1);
+                        setScreen({ name: 'stage', profileId: profile.id, worldId: screen.worldId, index });
+                    }}
+                    onBack={() => setScreen({ name: 'worlds', profileId: profile.id })}
+                />
+            );
+            break;
+        case 'stage': {
+            const place = screen.worldId ? { worldId: screen.worldId, index: screen.index } : undefined;
+            const leave = backTarget(screen, profileCount);
             content = (
                 <Stage
                     key={stageVisit}
                     profile={profile}
-                    onComplete={(results) => setState((s) => recordStage(s, profile.id, results))}
-                    onExit={() => setScreen({ name: 'home', profileId: profile.id })}
+                    place={place}
+                    onComplete={(summary) => setState((s) => recordStage(
+                        s, profile.id, summary.results, place && { ...place, stars: summary.stars },
+                    ))}
+                    onExit={() => setScreen(leave)}
                 />
             );
             break;
+        }
         default:
             content = null;
     }
