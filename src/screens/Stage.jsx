@@ -5,7 +5,8 @@ import NumberPad from '../components/NumberPad';
 import { planStage, STAGE_SIZE } from '../engine/brain';
 import { startStage, stageAnswer, currentQuestion, isStageDone, stageResults, exerciseSize } from '../engine/stage';
 import { applyKey, handlePhysicalKey } from '../engine/numberPad';
-import { STAGE_COPY as T } from '../copy';
+import { stageReward } from '../engine/state';
+import { STAGE_COPY as T, JOURNEY_COPY as J } from '../copy';
 
 const CORRECT_PAUSE_MS = 600;
 const REVEAL_PAUSE_MS = 1800;
@@ -13,11 +14,13 @@ const pickPhrase = (list) => list[Math.floor(Math.random() * list.length)];
 
 // One stage of 8 questions. It cannot be failed: a miss is retried, two misses show the answer
 // and the question comes back later. Leaving in the middle saves nothing.
-export default function Stage({ profile, onComplete, onExit }) {
+export default function Stage({ profile, place, onComplete, onExit }) {
     const [stage, setStage] = useState(() => startStage(planStage(profile.brain)));
     // While a pause runs, the question stays on screen with its answer, and input is locked.
     const [pause, setPause] = useState(null);
     const [typed, setTyped] = useState('');
+    // What this stage paid, computed from the profile as it was before recording.
+    const [reward, setReward] = useState(null);
     const [feedback, setFeedback] = useState({ text: T.start, type: '', id: 0 });
     const timerRef = useRef(null);
     const reportedRef = useRef(false);
@@ -35,7 +38,9 @@ export default function Stage({ profile, onComplete, onExit }) {
 
         if (isStageDone(next) && !reportedRef.current) {
             reportedRef.current = true;
-            onComplete(stageResults(next).results);
+            const summary = stageResults(next);
+            if (place) setReward(stageReward(profile, { ...place, stars: summary.stars }));
+            onComplete(summary);
         }
         if (event === 'wrong') {
             say(pickPhrase(T.wrong), 'error');
@@ -50,7 +55,7 @@ export default function Stage({ profile, onComplete, onExit }) {
             setStage(next);
             setPause(null);
         }, isCorrect ? CORRECT_PAUSE_MS : REVEAL_PAUSE_MS);
-    }, [pause, question, stage, onComplete]);
+    }, [pause, question, stage, onComplete, place, profile]);
 
     const pressKey = useCallback((key) => {
         if (pause) return;
@@ -80,6 +85,9 @@ export default function Stage({ profile, onComplete, onExit }) {
                 </div>
                 <Character id={profile.character} size={140} />
                 <h1 className="screen-title">{T.doneTitle}</h1>
+                {reward?.gained > 0 && <div className="reward-line">{J.gained.replace('{n}', reward.gained)}</div>}
+                {reward?.chestBonus > 0 && <div className="reward-line chest-line">{J.chest}</div>}
+                {reward?.worldComplete && <div className="reward-line">{J.worldDone}</div>}
                 <button type="button" className="sticker-btn primary big summary-continue" onClick={onExit}>{T.continue}</button>
             </div>
         );

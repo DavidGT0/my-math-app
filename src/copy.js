@@ -45,7 +45,6 @@ export const FREE_PRACTICE_COPY = {
 };
 
 export const STAGE_COPY = {
-    tempButton: '⭐ שלב לדוגמה',
     exitAria: 'יציאה',
     correct: ['הצלחנו! 🎉', 'יש! ⭐', 'איזה יופי! 💪', 'מעולה! 🌟'],
     wrong: ['כמעט! ננסה שוב? 🙂', 'עוד ניסיון קטן 💪'],
@@ -56,4 +55,17 @@ export const STAGE_COPY = {
     continue: 'המשך',
     deleteAria: 'מחיקה',
     checkAria: 'בדיקה',
+};
+
+export const JOURNEY_COPY = {
+    journey: '🗺️ מסע',
+    pickWorld: 'לאן נצא היום?',
+    worlds: { forest: '🌳 יער', sea: '🌊 ים', space: '🚀 חלל' },
+    stagesDone: '{done} / 30 שלבים',
+    backAria: 'חזרה',
+    starsAria: 'כוכבים',
+    gained: '+{n} ⭐',
+    chest: '🎁 מצאנו אוצר! +5 ⭐',
+    worldDone: 'סיימנו את כל העולם! 🏆',
+    worldDoneBadge: '🏆',
 };

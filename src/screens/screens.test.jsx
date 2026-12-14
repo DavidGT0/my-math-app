@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import ProfilePicker from './ProfilePicker';
 import Home from './Home';
 
-const profile = (id, name) => ({ id, name, grade: 2, character: 'cat', createdAt: 0, freePracticeBest: 0 });
+const profile = (id, name) => ({ id, name, grade: 2, character: 'cat', createdAt: 0, freePracticeBest: 0, stars: { balance: 0, total: 0 } });
 const noop = () => {};
 
 test('picker shows the add card with fewer than 4 players', () => {
@@ -55,9 +55,50 @@ test('free practice wording is gender-neutral', async () => {
   expect(FREE_PRACTICE_COPY.stop).toBe('סיום 🛑');
 });
 
-test('home shows the temporary stage button', () => {
-  const html = renderToStaticMarkup(<Home profile={profile('a', 'נועה')} onFreePractice={noop} onSwitchPlayer={noop} onStage={noop} />);
-  expect(html).toContain('שלב לדוגמה');
+test('home shows the journey button and the star counter', () => {
+  const p = { ...profile('a', 'נועה'), stars: { balance: 12, total: 20 } };
+  const html = renderToStaticMarkup(<Home profile={p} onJourney={noop} onFreePractice={noop} onSwitchPlayer={noop} />);
+  expect(html).toContain('מסע');
+  expect(html).toContain('⭐ 12');
+  expect(html).not.toContain('שלב לדוגמה');
+});
+
+const journeyProfile = (forest) => ({
+  ...profile('a', 'נועה'), stars: { balance: 0, total: 0 }, journey: { forest, sea: [], space: [] },
+});
+
+test('world picker shows the three worlds and progress', async () => {
+  const { default: WorldPicker } = await import('./WorldPicker');
+  const html = renderToStaticMarkup(<WorldPicker profile={journeyProfile([3])} onPick={noop} onBack={noop} />);
+  for (const name of ['יער', 'ים', 'חלל']) expect(html).toContain(name);
+  expect(html).toContain('1 / 30');
+  expect(html.match(/<button[^>]*class="world-card/g)).toHaveLength(3);
+});
+
+test('world path: done and current stages are buttons, locked ones are not', async () => {
+  const { default: WorldPath } = await import('./WorldPath');
+  const html = renderToStaticMarkup(<WorldPath profile={journeyProfile([3, 2])} worldId="forest" onPlay={noop} onBack={noop} />);
+  expect(html.match(/<button[^>]*class="stage-node done/g)).toHaveLength(2);
+  expect(html.match(/<button[^>]*class="stage-node current/g)).toHaveLength(1);
+  expect(html.match(/<div[^>]*class="stage-node locked/g)).toHaveLength(27);
+  expect(html).not.toMatch(/<button[^>]*class="stage-node locked/);
+  expect(html.match(/class="chest/g)).toHaveLength(6);
+  expect(html.match(/class="character"/g)).toHaveLength(1);
+});
+
+test('a complete world has no current stage', async () => {
+  const { default: WorldPath } = await import('./WorldPath');
+  const html = renderToStaticMarkup(<WorldPath profile={journeyProfile(Array(30).fill(2))} worldId="forest" onPlay={noop} onBack={noop} />);
+  expect(html.match(/<button[^>]*class="stage-node done/g)).toHaveLength(30);
+  expect(html).not.toContain('stage-node current');
+});
+
+test('a stage opened from the path renders like before', async () => {
+  const { default: Stage } = await import('./Stage');
+  const { createBrain } = await import('../engine/brain');
+  const p = { ...journeyProfile([]), brain: createBrain(1) };
+  const html = renderToStaticMarkup(<Stage profile={p} place={{ worldId: 'forest', index: 0 }} onComplete={noop} onExit={noop} />);
+  expect(html.match(/class="seg/g)).toHaveLength(8);
 });
 
 test('choice tiles show four numbers', async () => {
