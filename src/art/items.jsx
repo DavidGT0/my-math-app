@@ -2,6 +2,7 @@
 // head items stand on (0, 0) and rise up to about 24 units; face items are centered
 // between the eyes; neck items are centered on the neck.
 import { itemById } from '../engine/closet';
+import { ICON_BOX } from './itemGeometry';
 
 const INK = '#2f2f2f';
 const line = { stroke: INK, strokeWidth: 3, strokeLinejoin: 'round', strokeLinecap: 'round' };
@@ -137,14 +138,13 @@ export function ItemDrawing({ id }) {
     return <g className={`item item-${id}`}><Draw /></g>;
 }
 
-const ICON_BOX = { head: '-22 -30 44 40', face: '-22 -20 44 40', neck: '-22 -14 44 40' };
-
 /** A standalone picture of one item, for closet tiles. */
 export function ItemIcon({ id, size = 48 }) {
     const item = itemById(id);
     if (!item) return null;
+    const box = ICON_BOX[item.slot];
     return (
-        <svg viewBox={ICON_BOX[item.slot]} width={size} height={size * (40 / 44)} aria-hidden="true">
+        <svg viewBox={box.join(' ')} width={size} height={size * (box[3] / box[2])} aria-hidden="true">
             <ItemDrawing id={id} />
         </svg>
     );
