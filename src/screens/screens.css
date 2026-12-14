@@ -456,7 +456,7 @@ button.stage-node { cursor: pointer; }
 .trophy-counter { background: #ffd8a8; }
 .duel-btn { background: #ff9f68; }
 .duel-rule { text-align: center; font-size: 1.1rem; margin: 0; }
-.screen.duel { gap: 4px; overflow: hidden; padding: 0; }
+.screen.duel { gap: 4px; overflow: hidden; padding: 6px 8px 8px 6px; }
 .duel-half {
     flex: 1;
     min-height: 0;
@@ -520,4 +520,28 @@ button.stage-node { cursor: pointer; }
         animation: none !important;
         transition: none !important;
     }
+}
+
+/* Every 360px-wide phone: the duel label fits its half of the row, and nothing on Home is squashed. */
+.home > * { flex-shrink: 0; }
+.home-top .sticker-btn { white-space: nowrap; }
+.home-row .sticker-btn { font-size: 1.4rem; }
+.home-counters { gap: 6px; }
+.home-counters .star-counter { font-size: 1rem; padding: 2px 8px; }
+
+/* Short phones (about 640px high): a smaller character, tiles and pictures, so nothing is cut off. */
+@media (max-height: 700px) {
+    .home-hero .character { max-height: 21vh; width: auto; }
+    .stage-pet { flex-direction: row; }
+    .stage-pet .character { width: 52px; height: 52px; }
+    .story-text { font-size: 1.1rem; line-height: 1.4; }
+    .number-pad { gap: 6px; }
+    .pad-key { min-height: 44px; }
+    .stage { gap: 8px; }
+    .free-practice { gap: 6px; }
+    .free-practice .game-title { font-size: 1.9rem; margin: 0; }
+    .free-practice .section-box { padding: 8px; }
+    .stage .choice-tile, .stage .choice-slot-empty { min-height: 64px; }
+    .story-object { width: 20px; height: 20px; }
+    .story-group { max-width: 112px; }
 }
