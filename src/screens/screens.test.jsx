@@ -308,3 +308,9 @@ test('a special item that is not unlocked never shows as worn', async () => {
   const tile = html.match(/<button[^>]*class="item-tile[^"]*"[^>]*aria-label="זר עלים[^"]*"/)[0];
   expect(tile).not.toContain('worn');
 });
+
+test('the timer switch is a real switch button that says whether it is on', async () => {
+  const { default: FreePractice } = await import('./FreePractice');
+  const html = renderToStaticMarkup(<FreePractice profile={{ ...profile('a', 'א'), freePracticeBest: 0 }} onRoundEnd={noop} onExit={noop} />);
+  expect(html).toMatch(/<button[^>]*role="switch"[^>]*aria-checked="true"[^>]*aria-label="טיימר"/);
+});

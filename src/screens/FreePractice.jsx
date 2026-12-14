@@ -110,9 +110,16 @@ export default function FreePractice({ profile, onRoundEnd, onExit }) {
 
                 <div className="section-box box-yellow">
                     <span className="label-text">{T.timerLabel}</span>
-                    <div className={`switch ${useTimer ? 'on' : 'off'}`} onClick={() => setUseTimer(!useTimer)}>
-                        <div className="handle"></div>
-                    </div>
+                    <button
+                        type="button"
+                        role="switch"
+                        aria-checked={useTimer}
+                        aria-label={T.timerAria}
+                        className={`switch ${useTimer ? 'on' : 'off'}`}
+                        onClick={() => setUseTimer(!useTimer)}
+                    >
+                        <span className="handle"></span>
+                    </button>
                     <span className="timer-text">{useTimer ? T.timerOn : T.timerOff}</span>
                 </div>
 

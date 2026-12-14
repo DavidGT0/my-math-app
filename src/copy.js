@@ -32,6 +32,7 @@ export const FREE_PRACTICE_COPY = {
     title: 'חשבון בכיף! 🎈',
     best: 'שיא נוכחי: ⭐',
     timerLabel: 'טיימר:',
+    timerAria: 'טיימר',
     timerOn: 'פעיל',
     timerOff: 'כבוי',
     start: 'קדימה לשחק! 🚀',
@@ -117,7 +118,7 @@ export const PUZZLE_COPY = {
         '+': [
             '{to} היו {a} {things}, וקיבל עוד {b}. כמה {things} יש לו עכשיו?',
             '{the} מצא {a} {things} בבוקר ועוד {b} בערב. כמה {things} מצא בסך הכול?',
-            '{to} היו {a} {things} בקופסה. חבר הביא לו עוד {b}. כמה {things} יש בקופסה?',
+            '{to} היו {a} {things} בקופסה. חבר הכניס לקופסה עוד {b}. כמה {things} יש בקופסה?',
             '{the} אסף {a} {things}, ואחר כך אסף עוד {b}. כמה {things} אסף?',
             'על השולחן של {the} היו {a} {things}, והוא הוסיף עוד {b}. כמה {things} יש על השולחן?',
         ],

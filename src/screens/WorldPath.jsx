@@ -5,14 +5,7 @@ import WorldDecor from '../art/WorldDecor';
 import { STAGES_PER_WORLD, chestsAfter, isWorldComplete, stageStatus, worldStars } from '../engine/journey';
 import { JOURNEY_COPY as J } from '../copy';
 import { hopStart } from './pathHop';
-
-const FIRST_BOTTOM = 60;
-const STEP = 110;
-const LEFTS = [50, 72, 50, 28];
-const AREA_HEIGHT = FIRST_BOTTOM + (STAGES_PER_WORLD - 1) * STEP + 140;
-
-const bottomOf = (i) => FIRST_BOTTOM + i * STEP;
-const leftOf = (i) => LEFTS[i % LEFTS.length];
+import { AREA_HEIGHT, STEP, bottomOf, leftOf } from './pathLayout';
 
 // One world: a long path scrolled upward, stage 1 at the bottom.
 export default function WorldPath({ profile, worldId, hopFrom, onPlay, onBack }) {

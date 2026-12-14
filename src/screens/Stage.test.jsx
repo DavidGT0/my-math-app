@@ -111,3 +111,17 @@ test('the summary shows the stars earned and the treasure chest of every 5th sta
   expect(summary.textContent).toContain('+1 ⭐');
   expect(summary.textContent).toContain('מצאנו אוצר');
 });
+
+test('the last stage of a world fits all five reward lines in a compact summary', () => {
+  planned = [choice('q0', 1, 2, [3, 4, 5, 6])];
+  const journey = { ...createJourney(), forest: Array(29).fill(3) };
+  const p = { ...profile(journey), stars: { balance: 99, total: 99 } };
+  const { container } = mount(
+    <Stage profile={p} place={{ worldId: 'forest', index: 29 }} onComplete={() => {}} onExit={() => {}} />,
+  );
+  click(byText(container, '.choice-tile', '3'));
+  later(600);
+  const summary = container.querySelector('.stage-summary');
+  expect(summary.querySelectorAll('.reward-line')).toHaveLength(5);
+  expect(summary.className).toContain('many');
+});

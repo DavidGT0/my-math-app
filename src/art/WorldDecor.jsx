@@ -1,4 +1,6 @@
 // Background decorations for each world's path, in the sticker style.
+import { decorSpots } from '../screens/pathLayout';
+
 const INK = '#2f2f2f';
 const line = { stroke: INK, strokeWidth: 4, strokeLinejoin: 'round' };
 
@@ -38,18 +40,16 @@ const Star = () => (
 );
 
 const PIECES = { forest: [Tree, Bush], sea: [Fish, Weed], space: [Planet, Star] };
-const SPACING = 170;
 
+// Placed only where they cover no stage, chest or character (see decorSpots).
 export default function WorldDecor({ worldId, height }) {
     const [A, B] = PIECES[worldId] ?? PIECES.forest;
-    const count = Math.floor((height - 80) / SPACING);
     return (
         <div className="world-decor" aria-hidden="true">
-            {Array.from({ length: count }, (_, k) => {
+            {decorSpots(height).map(({ bottom, side }, k) => {
                 const Piece = k % 2 === 0 ? A : B;
-                const side = k % 2 === 0 ? { left: '4%' } : { right: '4%' };
                 return (
-                    <div key={k} className="decor-piece" style={{ bottom: 90 + k * SPACING, ...side }}>
+                    <div key={k} className="decor-piece" style={{ bottom, [side]: '4%' }}>
                         <Piece />
                     </div>
                 );

@@ -114,8 +114,10 @@ export default function Stage({ profile, place, onComplete, onExit }) {
 
     if (finished) {
         const { stars } = stageResults(stage);
+        const lines = [reward?.gained > 0, reward?.chestBonus > 0, reward?.worldComplete, reward?.grew, reward?.special].filter(Boolean).length;
         return (
-            <div className="screen stage-summary">
+            // With three reward lines or more (the end of a world), everything gets smaller so it all fits.
+            <div className={`screen stage-summary${lines >= 3 ? ' many' : ''}`}>
                 <div className="summary-stars">
                     {[1, 2, 3].map((n) => <span key={n} className={n <= stars ? 'star' : 'star faded'}>⭐</span>)}
                 </div>

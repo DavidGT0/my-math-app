@@ -235,7 +235,7 @@
 /* Compact form so everything fits on a phone without scrolling. */
 .profile-form { gap: 10px; }
 .profile-form .screen-title { font-size: 2rem; margin: 0; }
-.profile-form .choice-row { flex-wrap: nowrap; gap: 6px; }
+.profile-form .choice-row { flex-wrap: nowrap; gap: 3px; }
 .profile-form .choice-row .kid-btn { flex: 1; min-width: 0; padding: 4px 0; font-size: 1.2rem; }
 .profile-form .char-tile { padding: 4px; }
 
@@ -562,4 +562,24 @@ button.stage-node { cursor: pointer; }
     .free-practice .game-title { font-size: 1.9rem; margin: 0; }
     .free-practice .section-box { padding: 8px; }
     .stage .choice-tile, .stage .choice-slot-empty { min-height: 64px; }
+}
+
+/* The timer switch looks small but takes a finger-sized tap (60x30 drawn, 72x50 to tap). */
+.switch { padding: 0; font: inherit; }
+.switch::after { content: ''; position: absolute; inset: -13px -9px; }
+/* Room for the "stop" button's bottom edge, so it is never cut off. */
+.free-practice.playing .stop-btn-big { margin-bottom: 8px; }
+
+/* The end of a world can bring five reward lines: a smaller summary keeps "continue" on screen. */
+.stage-summary.many { gap: 8px; justify-content: flex-start; }
+.stage-summary.many .summary-stars { font-size: 2.4rem; }
+.stage-summary.many .character { width: 90px; height: 90px; }
+.stage-summary.many .screen-title { font-size: 1.6rem; margin: 0; }
+.stage-summary.many .reward-line { font-size: 1.1rem; }
+.stage-summary.many .summary-continue { margin-top: auto; }
+
+/* The narrowest phones (320px): long duel exercises stay inside their card. */
+@media (max-width: 340px) {
+    .duel-card.long { font-size: 1.45rem; }
+    .duel-card.xlong { font-size: 1.12rem; }
 }
