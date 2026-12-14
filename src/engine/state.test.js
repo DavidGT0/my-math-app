@@ -170,6 +170,12 @@ describe('the brain on each profile', () => {
     expect(brain.mastery.mulTable).toBe(0);
   });
 
+  test('lowering the grade in the form steps the brain down', () => {
+    let s = addProfile(createInitialState(), input('נועה', { grade: 4 }), idMaker(), now).state;
+    s = updateProfile(s, 'a', input('נועה', { grade: 2 })).state;
+    expect(Object.keys(getProfile(s, 'a').brain.mastery)).toEqual(['add10', 'sub10', 'add20', 'sub20', 'tens100']);
+  });
+
   test('keeping the grade keeps the same brain', () => {
     const s = withProfiles(['נועה']);
     const before = getProfile(s, 'a').brain;

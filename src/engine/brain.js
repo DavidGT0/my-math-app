@@ -19,14 +19,27 @@ const exerciseKey = ({ op, a, b }) => `${op}|${a}|${b}`;
 const mistakeKey = (e) => `${e.skill}|${exerciseKey(e)}`;
 const pick = (list, rng) => list[Math.floor(rng() * list.length)];
 
-export function adjustBrainForGrade(brain, grade) {
+/**
+ * Fits the brain to a (new) grade. Raising it marks the skills below as "probably known".
+ * Lowering it locks the unproven skills at the top of the ladder (mastery not above the assumed
+ * starting value) down to the new grade, so nothing the child really learned is lost.
+ */
+export function adjustBrainForGrade(brain, grade, previousGrade = grade) {
   const mastery = { ...brain.mastery };
+  const firstIndex = SKILLS.findIndex((s) => s.grade >= grade);
+  const lowered = grade < previousGrade;
+  for (let i = SKILLS.length - 1; lowered && i > firstIndex && firstIndex !== -1; i--) {
+    const id = SKILLS[i].id;
+    if (!(id in mastery)) continue;
+    if (mastery[id] > KNOWN_START) break;
+    delete mastery[id];
+  }
   for (const s of SKILLS) {
     if (s.grade < grade) mastery[s.id] = Math.max(mastery[s.id] ?? 0, KNOWN_START);
   }
-  const first = SKILLS.find((s) => s.grade >= grade);
-  if (first && !(first.id in mastery)) mastery[first.id] = 0;
-  return { ...brain, mastery };
+  if (firstIndex !== -1 && !(SKILLS[firstIndex].id in mastery)) mastery[SKILLS[firstIndex].id] = 0;
+  const mistakes = brain.mistakes.filter((m) => m.skill in mastery);
+  return { ...brain, mastery, mistakes };
 }
 
 export function createBrain(grade) {
@@ -54,9 +67,14 @@ export function normalizeBrain(raw, grade) {
 
 const unlocked = (brain) => SKILLS.filter((s) => s.id in brain.mastery).map((s) => s.id);
 
+/**
+ * The skill a stage focuses on: the easiest open skill that has become weak, so a child who
+ * struggles steps down to what they can solve; otherwise the newest open skill.
+ */
 export function currentSkill(brain) {
   const open = unlocked(brain);
-  return open[open.length - 1];
+  return open.find((id) => brain.mastery[id] < WEAK_BELOW && id !== open[open.length - 1])
+    ?? open[open.length - 1];
 }
 
 export function answerMode(brain, skillId) {

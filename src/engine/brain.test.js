@@ -36,7 +36,7 @@ test('adjustBrainForGrade raises but never lowers', () => {
   expect(up.mastery.add10).toBe(95);
   expect(up.mastery.sub10).toBe(KNOWN_START);
   expect(up.mastery.mulTable).toBe(0);
-  expect(adjustBrainForGrade(up, 1)).toEqual(up);
+  expect(adjustBrainForGrade(up, 3)).toEqual(up);
 });
 
 test('answerMode switches to pad at 50', () => {
@@ -56,18 +56,23 @@ test('planStage for a new grade-1 brain', () => {
   expect(new Set(qs.map(key)).size).toBe(8);
 });
 
-test('planStage mixes a known warm-up, weak review and the current skill', () => {
+test('planStage focuses on a weak skill before the newest one', () => {
   for (let seed = 0; seed < 50; seed++) {
     const b = createBrain(3);
     b.mastery.sub20 = 40;
+    expect(currentSkill(b)).toBe('sub20');
     const qs = planStage(b, seededRng(seed));
-    expect(qs[0].skill).not.toBe('mulTable');
+    expect(qs[0].skill).not.toBe('sub20');
     expect(qs[0].mode).toBe('pad');
-    expect(qs[0].choices).toBeNull();
-    expect(qs.slice(1).some((q) => q.skill === 'sub20')).toBe(true);
-    expect(qs.filter((q) => q.skill === 'mulTable').length).toBeGreaterThanOrEqual(5);
+    expect(qs.filter((q) => q.skill === 'sub20').length).toBeGreaterThanOrEqual(5);
     expect(new Set(qs.map(key)).size).toBe(8);
   }
+});
+
+test('planStage with nothing weak focuses on the newest skill', () => {
+  const qs = planStage(createBrain(3), seededRng(4));
+  expect(qs[0].skill).not.toBe('mulTable');
+  expect(qs.filter((q) => q.skill === 'mulTable').length).toBeGreaterThanOrEqual(5);
 });
 
 test('planStage replays the two oldest mistakes exactly', () => {
@@ -120,15 +125,51 @@ test('reaching 80 unlocks the next skill', () => {
   expect(currentSkill(b)).toBe('sub10');
 });
 
-test('always wrong never goes negative or re-locks', () => {
-  let b = createBrain(2);
-  for (let i = 0; i < 20; i++) {
+test('always wrong steps down to easier skills, never negative', () => {
+  let b = createBrain(3);
+  for (let i = 0; i < 30; i++) {
     const qs = planStage(b, seededRng(i));
     b = applyStageResults(b, qs.map((q) => result(q, q.mode, false)));
   }
   Object.values(b.mastery).forEach((v) => expect(v).toBeGreaterThanOrEqual(0));
+  const below = (id) => SKILLS.findIndex((s) => s.id === id) < SKILLS.findIndex((s) => s.id === 'mulTable');
+  expect(below(currentSkill(b))).toBe(true);
+  const qs = planStage(b, seededRng(99));
+  expect(qs).toHaveLength(8);
+  expect(qs.filter((q) => below(q.skill)).length).toBeGreaterThanOrEqual(5);
+});
+
+test('a struggling child recovers back up to the newest skill', () => {
+  let b = createBrain(2);
+  b.mastery.add20 = 30;
+  for (let i = 0; i < 10 && currentSkill(b) !== 'tens100'; i++) {
+    const qs = planStage(b, seededRng(i));
+    b = applyStageResults(b, qs.map((q) => result(q, q.mode, true)));
+  }
   expect(currentSkill(b)).toBe('tens100');
-  expect(planStage(b, seededRng(99))).toHaveLength(8);
+});
+
+test('raising the grade never locks progress made above it', () => {
+  const b = { mastery: { ...createBrain(3).mastery, div: 20 }, mistakes: [] };
+  const up = adjustBrainForGrade(b, 3, 1);
+  expect(up.mastery.div).toBe(20);
+});
+
+test('lowering the grade locks unproven skills above it, keeps proven ones', () => {
+  const down = adjustBrainForGrade(createBrain(4), 2, 4);
+  expect(Object.keys(down.mastery)).toEqual(['add10', 'sub10', 'add20', 'sub20', 'tens100']);
+  expect(currentSkill(down)).toBe('tens100');
+
+  const proven = createBrain(4);
+  proven.mastery.mulTable = 85;
+  proven.mistakes = [{ ...ex('mul2x1', '×', 12, 3, 36), streak: 0 }, { ...ex('add10', '+', 1, 2, 3), streak: 0 }];
+  const kept = adjustBrainForGrade(proven, 2, 4);
+  expect(kept.mastery.mulTable).toBe(85);
+  expect('div' in kept.mastery).toBe(false);
+  expect(kept.mistakes.map((m) => m.skill)).toEqual(['add10']);
+
+  const back = adjustBrainForGrade(adjustBrainForGrade(createBrain(1), 3, 1), 1, 3);
+  expect(Object.keys(back.mastery)).toEqual(['add10']);
 });
 
 test('normalizeBrain repairs bad saved data', () => {

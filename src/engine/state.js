@@ -100,7 +100,7 @@ export function updateProfile(state, id, input) {
       ...state,
       profiles: state.profiles.map((p) => {
         if (p.id !== id) return p;
-        const brain = check.value.grade === p.grade ? p.brain : adjustBrainForGrade(p.brain, check.value.grade);
+        const brain = check.value.grade === p.grade ? p.brain : adjustBrainForGrade(p.brain, check.value.grade, p.grade);
         return { ...p, ...check.value, brain };
       }),
     },
