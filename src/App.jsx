@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { getStore, loadState, saveState } from './engine/storage';
-import { addProfile, updateProfile, deleteProfile, getProfile, recordFreePracticeRound } from './engine/state';
+import { addProfile, updateProfile, deleteProfile, getProfile, recordFreePracticeRound, recordStage } from './engine/state';
 import { initialScreen, backTarget } from './engine/navigation';
 import ProfilePicker from './screens/ProfilePicker';
 import ProfileForm from './screens/ProfileForm';
 import Home from './screens/Home';
 import FreePractice from './screens/FreePractice';
+import Stage from './screens/Stage';
 import './App.css';
 import './screens/screens.css';
 
@@ -15,6 +16,8 @@ function App() {
     const [store] = useState(getStore);
     const [state, setState] = useState(() => loadState(store));
     const [requestedScreen, setScreen] = useState(() => initialScreen(state.profiles.length));
+    // Bumped every time a stage opens, so each visit plans a fresh stage.
+    const [stageVisit, setStageVisit] = useState(0);
     const profileCount = state.profiles.length;
 
     // A screen pointing at a player that no longer exists falls back to the start.
@@ -79,6 +82,10 @@ function App() {
                     profile={profile}
                     onFreePractice={() => setScreen({ name: 'free-practice', profileId: profile.id })}
                     onSwitchPlayer={() => setScreen({ name: 'picker' })}
+                    onStage={() => {
+                        setStageVisit((v) => v + 1);
+                        setScreen({ name: 'stage', profileId: profile.id });
+                    }}
                 />
             );
             break;
@@ -87,6 +94,16 @@ function App() {
                 <FreePractice
                     profile={profile}
                     onRoundEnd={(round) => setState((s) => recordFreePracticeRound(s, profile.id, round))}
+                    onExit={() => setScreen({ name: 'home', profileId: profile.id })}
+                />
+            );
+            break;
+        case 'stage':
+            content = (
+                <Stage
+                    key={stageVisit}
+                    profile={profile}
+                    onComplete={(results) => setState((s) => recordStage(s, profile.id, results))}
                     onExit={() => setScreen({ name: 'home', profileId: profile.id })}
                 />
             );

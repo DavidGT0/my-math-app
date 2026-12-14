@@ -23,3 +23,7 @@ test('back from home goes to the picker', () => {
 test('back from free practice goes home for the same player', () => {
   expect(backTarget({ name: 'free-practice', profileId: 'a' }, 1)).toEqual({ name: 'home', profileId: 'a' });
 });
+
+test('back from a stage goes home and saves nothing', () => {
+  expect(backTarget({ name: 'stage', profileId: 'a' }, 1)).toEqual({ name: 'home', profileId: 'a' });
+});

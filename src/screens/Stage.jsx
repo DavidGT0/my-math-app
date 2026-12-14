@@ -1,0 +1,123 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import Character from '../art/Character';
+import ChoiceTiles from '../components/ChoiceTiles';
+import NumberPad from '../components/NumberPad';
+import { planStage, STAGE_SIZE } from '../engine/brain';
+import { startStage, stageAnswer, currentQuestion, isStageDone, stageResults, exerciseSize } from '../engine/stage';
+import { applyKey, handlePhysicalKey } from '../engine/numberPad';
+import { STAGE_COPY as T } from '../copy';
+
+const CORRECT_PAUSE_MS = 600;
+const REVEAL_PAUSE_MS = 1800;
+const pickPhrase = (list) => list[Math.floor(Math.random() * list.length)];
+
+// One stage of 8 questions. It cannot be failed: a miss is retried, two misses show the answer
+// and the question comes back later. Leaving in the middle saves nothing.
+export default function Stage({ profile, onComplete, onExit }) {
+    const [stage, setStage] = useState(() => startStage(planStage(profile.brain)));
+    // While a pause runs, the question stays on screen with its answer, and input is locked.
+    const [pause, setPause] = useState(null);
+    const [typed, setTyped] = useState('');
+    const [feedback, setFeedback] = useState({ text: T.start, type: '', id: 0 });
+    const timerRef = useRef(null);
+    const reportedRef = useRef(false);
+
+    useEffect(() => () => clearTimeout(timerRef.current), []);
+
+    const question = pause ? pause.question : currentQuestion(stage);
+    const finished = !pause && isStageDone(stage);
+
+    const submit = useCallback((value) => {
+        if (pause || !question) return;
+        const { state: next, event, comesBack } = stageAnswer(stage, value);
+        setTyped('');
+        const say = (text, type) => setFeedback((f) => ({ text, type, id: f.id + 1 }));
+
+        if (isStageDone(next) && !reportedRef.current) {
+            reportedRef.current = true;
+            onComplete(stageResults(next).results);
+        }
+        if (event === 'wrong') {
+            say(pickPhrase(T.wrong), 'error');
+            setStage(next);
+            return;
+        }
+        const isCorrect = event === 'correct';
+        const revealText = (comesBack ? T.reveal : T.revealFinal).replace('{answer}', question.answer);
+        say(isCorrect ? pickPhrase(T.correct) : revealText, isCorrect ? 'success' : 'reveal');
+        setPause({ question, remaining: stage.remainingChoices });
+        timerRef.current = setTimeout(() => {
+            setStage(next);
+            setPause(null);
+        }, isCorrect ? CORRECT_PAUSE_MS : REVEAL_PAUSE_MS);
+    }, [pause, question, stage, onComplete]);
+
+    const pressKey = useCallback((key) => {
+        if (pause) return;
+        if (key === 'ok') {
+            if (typed !== '') submit(Number(typed));
+            return;
+        }
+        setTyped((t) => applyKey(t, key));
+    }, [pause, typed, submit]);
+
+    const padMode = question?.mode === 'pad';
+
+    // A physical keyboard also works in pad mode (website on a computer).
+    useEffect(() => {
+        if (!padMode || finished) return undefined;
+        const onKeyDown = (e) => handlePhysicalKey(e, pressKey);
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [padMode, finished, pressKey]);
+
+    if (finished) {
+        const { stars } = stageResults(stage);
+        return (
+            <div className="screen stage-summary">
+                <div className="summary-stars">
+                    {[1, 2, 3].map((n) => <span key={n} className={n <= stars ? 'star' : 'star faded'}>⭐</span>)}
+                </div>
+                <Character id={profile.character} size={140} />
+                <h1 className="screen-title">{T.doneTitle}</h1>
+                <button type="button" className="sticker-btn primary big summary-continue" onClick={onExit}>{T.continue}</button>
+            </div>
+        );
+    }
+
+    const slot = pause ? question.answer : (typed || '?');
+    const remaining = pause ? pause.remaining : stage.remainingChoices;
+    const cardMotion = feedback.type === 'error' ? 'shake' : feedback.type === 'success' ? 'pop' : '';
+
+    return (
+        <div className="screen stage">
+            <div className="stage-top">
+                <button type="button" className="sticker-btn small" aria-label={T.exitAria} onClick={onExit}>✕</button>
+                <div className="progress">
+                    {Array.from({ length: STAGE_SIZE }, (_, i) => (
+                        <span key={i} className={`seg ${i < stage.done ? 'filled' : ''}`} />
+                    ))}
+                </div>
+            </div>
+
+            <div key={feedback.id} className={`exercise-display stage-card ${exerciseSize(question, typed.length)} ${cardMotion}`} dir="ltr">
+                {question.a} {question.op} {question.b} = <span className="answer-slot">{slot}</span>
+            </div>
+
+            <div className="pet stage-pet">
+                <Character id={profile.character} size={110} />
+                <span className={`bubble ${feedback.type}`}>{feedback.text}</span>
+            </div>
+
+            {padMode
+                ? <NumberPad onKey={pressKey} disabled={Boolean(pause)} deleteLabel={T.deleteAria} okLabel={T.checkAria} />
+                : (
+                    <ChoiceTiles
+                        choices={question.choices.map((c) => (remaining?.includes(c) ? c : null))}
+                        onPick={submit}
+                        disabled={Boolean(pause)}
+                    />
+                )}
+        </div>
+    );
+}

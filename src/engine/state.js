@@ -1,8 +1,9 @@
 // App state: players (profiles) and their saved data. Pure functions only.
+import { createBrain, adjustBrainForGrade, normalizeBrain, applyStageResults } from './brain';
 
 /**
  * @typedef {{ id: string, name: string, grade: number, character: string,
- *             createdAt: number, freePracticeBest: number }} Profile
+ *             createdAt: number, freePracticeBest: number, brain: import('./brain').Brain }} Profile
  * @typedef {{ version: 1, profiles: Profile[], pendingLegacyBest: number|null }} AppState
  */
 
@@ -26,13 +27,15 @@ export function createInitialState() {
 
 function normalizeProfile(p) {
   const name = typeof p.name === 'string' && p.name.trim() ? p.name : DEFAULT_NAME;
+  const grade = GRADES.includes(p.grade) ? p.grade : 1;
   return {
     ...p,
     name,
-    grade: GRADES.includes(p.grade) ? p.grade : 1,
+    grade,
     character: CHARACTER_IDS.includes(p.character) ? p.character : 'cat',
     createdAt: typeof p.createdAt === 'number' ? p.createdAt : 0,
     freePracticeBest: isNonNegInt(p.freePracticeBest) ? p.freePracticeBest : 0,
+    brain: normalizeBrain(p.brain, grade),
   };
 }
 
@@ -79,6 +82,7 @@ export function addProfile(state, input, makeId = defaultMakeId, now = Date.now)
     ...check.value,
     createdAt: now(),
     freePracticeBest: state.pendingLegacyBest ?? 0,
+    brain: createBrain(check.value.grade),
   };
   return {
     ok: true,
@@ -92,7 +96,14 @@ export function updateProfile(state, id, input) {
   if (!check.ok) return check;
   return {
     ok: true,
-    state: { ...state, profiles: state.profiles.map((p) => (p.id === id ? { ...p, ...check.value } : p)) },
+    state: {
+      ...state,
+      profiles: state.profiles.map((p) => {
+        if (p.id !== id) return p;
+        const brain = check.value.grade === p.grade ? p.brain : adjustBrainForGrade(p.brain, check.value.grade, p.grade);
+        return { ...p, ...check.value, brain };
+      }),
+    },
   };
 }
 
@@ -106,5 +117,14 @@ export function recordFreePracticeRound(state, id, { score, timed }) {
   return {
     ...state,
     profiles: state.profiles.map((p) => (p.id === id ? { ...p, freePracticeBest: score } : p)),
+  };
+}
+
+/** Teaches the player's brain what a finished stage showed. */
+export function recordStage(state, id, results) {
+  if (!getProfile(state, id)) return state;
+  return {
+    ...state,
+    profiles: state.profiles.map((p) => (p.id === id ? { ...p, brain: applyStageResults(p.brain, results) } : p)),
   };
 }

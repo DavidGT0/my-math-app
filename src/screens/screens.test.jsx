@@ -54,3 +54,31 @@ test('free practice wording is gender-neutral', async () => {
   expect(FREE_PRACTICE_COPY.wrong).toBe('ננסה שוב! 💪');
   expect(FREE_PRACTICE_COPY.stop).toBe('סיום 🛑');
 });
+
+test('home shows the temporary stage button', () => {
+  const html = renderToStaticMarkup(<Home profile={profile('a', 'נועה')} onFreePractice={noop} onSwitchPlayer={noop} onStage={noop} />);
+  expect(html).toContain('שלב לדוגמה');
+});
+
+test('choice tiles show four numbers', async () => {
+  const { default: ChoiceTiles } = await import('../components/ChoiceTiles');
+  const html = renderToStaticMarkup(<ChoiceTiles choices={[3, 5, 7, 9]} onPick={noop} />);
+  expect(html.match(/<button/g)).toHaveLength(4);
+  for (const n of [3, 5, 7, 9]) expect(html).toContain(`>${n}<`);
+});
+
+test('a new player gets a stage with progress and choice tiles', async () => {
+  const { default: Stage } = await import('./Stage');
+  const { createBrain } = await import('../engine/brain');
+  const html = renderToStaticMarkup(<Stage profile={{ ...profile('a', 'נועה'), brain: createBrain(1) }} onComplete={noop} onExit={noop} />);
+  expect(html.match(/class="seg/g)).toHaveLength(8);
+  expect(html.match(/class="choice-tile /g)).toHaveLength(4);
+  expect(html).not.toContain('pad-key');
+});
+
+test('a mastered skill is answered with the number pad', async () => {
+  const { default: Stage } = await import('./Stage');
+  const html = renderToStaticMarkup(<Stage profile={{ ...profile('a', 'נועה'), brain: { mastery: { add10: 90 }, mistakes: [] } }} onComplete={noop} onExit={noop} />);
+  expect(html.match(/<button[^>]*class="pad-key/g)).toHaveLength(12);
+  expect(html).not.toContain('choice-tile');
+});
