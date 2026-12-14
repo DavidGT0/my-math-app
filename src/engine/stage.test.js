@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest';
-import { startStage, currentQuestion, stageAnswer, isStageDone, stageResults, starsFor } from './stage';
+import { startStage, currentQuestion, stageAnswer, isStageDone, stageResults, starsFor, exerciseSize } from './stage';
 
 const makeQuestions = (mode = 'choice') => Array.from({ length: 8 }, (_, i) => ({
   id: `q${i}`, skill: 'add10', op: '+', a: 1, b: i + 1, answer: i + 2, mode,
@@ -87,4 +87,28 @@ test('pad mode has no choices', () => {
 
 test('starsFor', () => {
   expect([8, 7, 6, 5, 4, 0].map(starsFor)).toEqual([3, 3, 2, 2, 1, 1]);
+});
+
+test('the reveal says whether the question comes back', () => {
+  let s = startStage(makeQuestions());
+  s = answerWrong(s).state;
+  const first = answerWrong(s);
+  expect(first.comesBack).toBe(true);
+  s = first.state;
+  for (let i = 0; i < 7; i++) s = answerRight(s).state;
+  s = answerWrong(s).state;
+  const second = answerWrong(s);
+  expect(second.event).toBe('reveal');
+  expect(second.comesBack).toBe(false);
+});
+
+test('long exercises get a smaller size class', () => {
+  const q = (a, op, b, answer) => ({ a, op, b, answer });
+  expect(exerciseSize(q(1, '+', 6, 7))).toBe('');
+  expect(exerciseSize(q(7, '+', 8, 15))).toBe('');
+  expect(exerciseSize(q(45, '+', 38, 83))).toBe('long');
+  expect(exerciseSize(q(999, '×', 9, 8991))).toBe('long');
+  expect(exerciseSize(q(9999, '÷', 12, 833))).toBe('xlong');
+  expect(exerciseSize(q(8991, '+', 1009, 10000))).toBe('xlong');
+  expect(exerciseSize(q(7, '+', 8, 15), 5)).toBe('long');
 });

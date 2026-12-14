@@ -46,9 +46,9 @@ export function stageAnswer(state, value) {
   }
   if (!state.requeued.includes(q.id)) {
     const next = withQueue(state, [...rest, q.id], { firstTry, requeued: [...state.requeued, q.id] });
-    return { state: next, event: 'reveal' };
+    return { state: next, event: 'reveal', comesBack: true };
   }
-  return { state: withQueue(state, rest, { firstTry, done: state.done + 1 }), event: 'reveal' };
+  return { state: withQueue(state, rest, { firstTry, done: state.done + 1 }), event: 'reveal', comesBack: false };
 }
 
 export function starsFor(n) {
@@ -64,4 +64,13 @@ export function stageResults(state) {
   }));
   const firstTryCorrectCount = results.filter((r) => r.firstTryCorrect).length;
   return { results, firstTryCorrectCount, stars: starsFor(firstTryCorrectCount) };
+}
+
+const digits = (n) => String(n).length;
+
+/** Size class so long exercises (grades 4-6) still fit on one line of a phone screen. */
+export function exerciseSize({ a, b, answer }, typedLength = 0) {
+  const chars = digits(a) + digits(b) + Math.max(digits(answer), typedLength) + 6;
+  if (chars <= 10) return '';
+  return chars <= 14 ? 'long' : 'xlong';
 }

@@ -3,7 +3,7 @@ import Character from '../art/Character';
 import ChoiceTiles from '../components/ChoiceTiles';
 import NumberPad from '../components/NumberPad';
 import { planStage, STAGE_SIZE } from '../engine/brain';
-import { startStage, stageAnswer, currentQuestion, isStageDone, stageResults } from '../engine/stage';
+import { startStage, stageAnswer, currentQuestion, isStageDone, stageResults, exerciseSize } from '../engine/stage';
 import { applyKey, handlePhysicalKey } from '../engine/numberPad';
 import { STAGE_COPY as T } from '../copy';
 
@@ -29,7 +29,7 @@ export default function Stage({ profile, onComplete, onExit }) {
 
     const submit = useCallback((value) => {
         if (pause || !question) return;
-        const { state: next, event } = stageAnswer(stage, value);
+        const { state: next, event, comesBack } = stageAnswer(stage, value);
         setTyped('');
         const say = (text, type) => setFeedback((f) => ({ text, type, id: f.id + 1 }));
 
@@ -43,7 +43,8 @@ export default function Stage({ profile, onComplete, onExit }) {
             return;
         }
         const isCorrect = event === 'correct';
-        say(isCorrect ? pickPhrase(T.correct) : T.reveal.replace('{answer}', question.answer), isCorrect ? 'success' : 'reveal');
+        const revealText = (comesBack ? T.reveal : T.revealFinal).replace('{answer}', question.answer);
+        say(isCorrect ? pickPhrase(T.correct) : revealText, isCorrect ? 'success' : 'reveal');
         setPause({ question, remaining: stage.remainingChoices });
         timerRef.current = setTimeout(() => {
             setStage(next);
@@ -99,7 +100,7 @@ export default function Stage({ profile, onComplete, onExit }) {
                 </div>
             </div>
 
-            <div key={feedback.id} className={`exercise-display stage-card ${cardMotion}`} dir="ltr">
+            <div key={feedback.id} className={`exercise-display stage-card ${exerciseSize(question, typed.length)} ${cardMotion}`} dir="ltr">
                 {question.a} {question.op} {question.b} = <span className="answer-slot">{slot}</span>
             </div>
 

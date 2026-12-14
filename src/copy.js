@@ -50,6 +50,7 @@ export const STAGE_COPY = {
     correct: ['הצלחנו! 🎉', 'יש! ⭐', 'איזה יופי! 💪', 'מעולה! 🌟'],
     wrong: ['כמעט! ננסה שוב? 🙂', 'עוד ניסיון קטן 💪'],
     reveal: 'התשובה היא {answer}. נחזור אליה עוד מעט 💡',
+    revealFinal: 'התשובה היא {answer} 💡',
     start: 'יאללה, נתחיל! 🚀',
     doneTitle: 'איזה יופי, סיימנו! 🎉',
     continue: 'המשך',
