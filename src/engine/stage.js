@@ -1,5 +1,6 @@
 // One stage: 8 questions, retries, showing the answer after two misses,
 // and stars from the questions answered right on the first try.
+import { freshChoices } from './skills';
 
 const WRONG_BEFORE_REVEAL = 2;
 
@@ -11,12 +12,12 @@ function choicesFor(state, queue) {
 }
 
 function withQueue(state, queue, changes) {
-  return { ...state, ...changes, queue, attempts: 0, remainingChoices: choicesFor(state, queue) };
+  return { ...state, ...changes, queue, attempts: 0, shownChoices: choicesFor(state, queue) };
 }
 
 export function startStage(questions) {
   const base = { questions, queue: questions.map((q) => q.id), attempts: 0, requeued: [], firstTry: {}, done: 0 };
-  return { ...base, remainingChoices: choicesFor(base, base.queue) };
+  return { ...base, shownChoices: choicesFor(base, base.queue) };
 }
 
 export function currentQuestion(state) {
@@ -27,7 +28,7 @@ export function isStageDone(state) {
   return state.queue.length === 0;
 }
 
-export function stageAnswer(state, value) {
+export function stageAnswer(state, value, rng = Math.random) {
   const q = currentQuestion(state);
   if (!q) return { state, event: 'correct' };
   const firstTry = { ...state.firstTry };
@@ -41,8 +42,9 @@ export function stageAnswer(state, value) {
   firstTry[q.id] ??= false;
   const attempts = state.attempts + 1;
   if (attempts < WRONG_BEFORE_REVEAL) {
-    const remainingChoices = state.remainingChoices && state.remainingChoices.filter((c) => c !== value);
-    return { state: { ...state, firstTry, attempts, remainingChoices }, event: 'wrong' };
+    // A whole new set: the same question, but not the same tiles to try one by one.
+    const shownChoices = state.shownChoices && freshChoices(q, state.shownChoices, rng);
+    return { state: { ...state, firstTry, attempts, shownChoices }, event: 'wrong' };
   }
   // It comes back once, later in the stage; with nothing else left, "later" would be right away.
   if (!state.requeued.includes(q.id) && rest.length > 0) {

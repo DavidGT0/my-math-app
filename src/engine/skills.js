@@ -105,18 +105,34 @@ export function shuffle(list, rng) {
   return out;
 }
 
-// Four distinct answers: the right one plus three plausible mistakes.
+// Four distinct answers: the right one plus three plausible mistakes, none of them in `exclude`.
 // `grain` keeps every wrong answer on the same jumps (a sequence of hundreds gets hundreds).
-export function makeChoices({ op, a, b, answer, grain = 1 }, rng = Math.random, extra = []) {
+export function makeChoices({ op, a, b, answer, grain = 1 }, rng = Math.random, extra = [], exclude = []) {
   const g = grain;
+  const allowed = (n) => Number.isInteger(n) && n >= 0 && n !== answer && !exclude.includes(n);
   const raw = [answer + g, answer - g, answer + 2 * g, answer - 2 * g, answer + 10 * g, answer - 10 * g, ...extra];
   if (op === '×') raw.push(a * (b + 1), a * (b - 1), a + b);
   if (op === '+') raw.push(Math.abs(a - b));
   if (op === '-') raw.push(a + b);
-  const candidates = [...new Set(raw)].filter((n) => Number.isInteger(n) && n >= 0 && n !== answer);
+  const candidates = [...new Set(raw)].filter(allowed);
   const wrong = shuffle(candidates, rng).slice(0, 3);
   for (let next = answer + 3 * g; wrong.length < 3; next += g) {
-    if (!wrong.includes(next)) wrong.push(next);
+    if (allowed(next) && !wrong.includes(next)) wrong.push(next);
   }
   return shuffle([answer, ...wrong], rng);
+}
+
+/** What the wrong answers of a question are built from: a sequence keeps its jumps. */
+export function choiceBase(q) {
+  if (q.kind === 'sequence') return { answer: q.answer, grain: Math.abs(q.step) };
+  if (q.kind === 'missing') return { answer: q.answer };
+  return q;
+}
+
+/**
+ * After a miss: the right answer with three new wrong ones, none of the wrong ones just shown,
+ * so tapping every tile in turn is not a way to the answer.
+ */
+export function freshChoices(q, shown, rng = Math.random) {
+  return makeChoices(choiceBase(q), rng, q.extraChoices ?? [], shown);
 }

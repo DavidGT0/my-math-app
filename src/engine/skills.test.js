@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest';
-import { SKILLS, skillIndex, generateForSkill, makeChoices } from './skills';
+import { SKILLS, skillIndex, generateForSkill, makeChoices, freshChoices } from './skills';
 import { seededRng } from './testRng';
 
 const IDS = ['add10', 'sub10', 'add20', 'sub20', 'tens100', 'addsub100', 'mul2510', 'mulTable', 'div', 'addsub1000', 'mul2x1', 'ops10000'];
@@ -85,4 +85,29 @@ test('makeChoices copes with few candidates', () => {
 
 test('unknown skill throws', () => {
   expect(() => generateForSkill('nope')).toThrow();
+});
+
+test('freshChoices: after a miss, four new answers - the right one and none of the wrong ones shown before', () => {
+  for (let i = 0; i < 1000; i++) {
+    const rng = seededRng(i);
+    const e = generateForSkill(IDS[i % IDS.length], rng);
+    const shown = makeChoices(e, rng);
+    const c = freshChoices({ ...e, choices: shown }, shown, rng);
+    expect(c).toHaveLength(4);
+    expect(new Set(c).size).toBe(4);
+    expect(c).toContain(e.answer);
+    c.forEach((x) => { expect(Number.isInteger(x)).toBe(true); expect(x).toBeGreaterThanOrEqual(0); });
+    expect(c.filter((x) => x !== e.answer && shown.includes(x))).toEqual([]);
+  }
+});
+
+test('freshChoices keeps a sequence on its own jumps and copes with a tiny answer', () => {
+  const seq = { kind: 'sequence', terms: [100, 200, 300, 400], step: 100, answer: 500, choices: [500, 400, 600, 700] };
+  const c = freshChoices(seq, seq.choices, seededRng(2));
+  c.forEach((x) => expect(Math.abs((x - 500) % 100)).toBe(0));
+  expect(c.filter((x) => x !== 500 && seq.choices.includes(x))).toEqual([]);
+  const tiny = { op: '+', a: 0, b: 1, answer: 1, choices: [1, 0, 2, 3] };
+  const t = freshChoices(tiny, tiny.choices, seededRng(3));
+  expect(new Set(t).size).toBe(4);
+  expect(t.filter((x) => [0, 2, 3].includes(x))).toEqual([]);
 });

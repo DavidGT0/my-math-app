@@ -1,5 +1,6 @@
 import { test, expect } from 'vitest';
 import { startStage, currentQuestion, stageAnswer, isStageDone, stageResults, starsFor, exerciseSize } from './stage';
+import { seededRng } from './testRng';
 
 const makeQuestions = (mode = 'choice') => Array.from({ length: 8 }, (_, i) => ({
   id: `q${i}`, skill: 'add10', op: '+', a: 1, b: i + 1, answer: i + 2, mode,
@@ -9,7 +10,7 @@ const makeQuestions = (mode = 'choice') => Array.from({ length: 8 }, (_, i) => (
 const answerRight = (s) => stageAnswer(s, currentQuestion(s).answer);
 const answerWrong = (s) => {
   const q = currentQuestion(s);
-  return stageAnswer(s, (s.remainingChoices ?? [q.answer + 1]).find((c) => c !== q.answer));
+  return stageAnswer(s, (s.shownChoices ?? [q.answer + 1]).find((c) => c !== q.answer));
 };
 
 test('all correct gives 8 first tries and 3 stars', () => {
@@ -30,19 +31,21 @@ test('all correct gives 8 first tries and 3 stars', () => {
   expect(res.results.every((r) => r.firstTryCorrect && r.mode === 'choice')).toBe(true);
 });
 
-test('a wrong answer removes the choice and counts against the first try', () => {
+test('a wrong answer brings a whole new set of choices and counts against the first try', () => {
   const s0 = startStage(makeQuestions());
-  const { state: s1, event } = stageAnswer(s0, 3);
+  const { state: s1, event } = stageAnswer(s0, 3, seededRng(1));
   expect(event).toBe('wrong');
   expect(s1.firstTry.q0).toBe(false);
-  expect(s1.remainingChoices).toEqual([2, 4, 5]);
+  expect(s1.shownChoices).toHaveLength(4);
+  expect(s1.shownChoices).toContain(2);
+  expect(s1.shownChoices.filter((c) => [3, 4, 5].includes(c))).toEqual([]);
   expect(s1.done).toBe(0);
   expect(currentQuestion(s1).id).toBe('q0');
   const { state: s2, event: e2 } = answerRight(s1);
   expect(e2).toBe('correct');
   expect(s2.firstTry.q0).toBe(false);
-  expect(s2.remainingChoices).toEqual(makeQuestions()[1].choices);
-  expect(s0.remainingChoices).toEqual([2, 3, 4, 5]);
+  expect(s2.shownChoices).toEqual(makeQuestions()[1].choices);
+  expect(s0.shownChoices).toEqual([2, 3, 4, 5]);
 });
 
 test('two wrong answers reveal and requeue once, then finish the question', () => {
@@ -78,11 +81,11 @@ test('always wrong still finishes with 1 star', () => {
 
 test('pad mode has no choices', () => {
   let s = startStage(makeQuestions('pad'));
-  expect(s.remainingChoices).toBeNull();
+  expect(s.shownChoices).toBeNull();
   s = stageAnswer(s, 99).state;
-  expect(s.remainingChoices).toBeNull();
+  expect(s.shownChoices).toBeNull();
   s = answerRight(s).state;
-  expect(s.remainingChoices).toBeNull();
+  expect(s.shownChoices).toBeNull();
 });
 
 test('starsFor', () => {

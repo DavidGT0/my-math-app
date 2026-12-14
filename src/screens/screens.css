@@ -200,6 +200,8 @@
 }
 .bubble.success { background: #b8e994; }
 .bubble.error { background: #ffe66d; }
+/* Between questions the bubble is empty: it keeps its place but is not drawn. */
+.bubble:empty { visibility: hidden; }
 
 .answer-slot {
     display: inline-block;
@@ -264,14 +266,11 @@
     0%, 100% { transform: scale(1); }
     50% { transform: scale(1.08); }
 }
-/* A wrong tile shakes and fades, then its slot empties. */
-.choice-tile.leaving { animation: shake-out 450ms ease-in forwards; }
-@keyframes shake-out {
-    0% { transform: translateX(0); opacity: 1; }
-    20% { transform: translateX(-8px); }
-    40% { transform: translateX(8px); }
-    60% { transform: translateX(-6px); opacity: 1; }
-    100% { transform: translateX(0) scale(.85); opacity: 0; }
+/* Every new set of answers (a new question, or a new set after a miss) pops in. */
+.choice-tile { animation: tile-in 250ms ease-out; }
+@keyframes tile-in {
+    from { transform: scale(.85); opacity: .4; }
+    to { transform: scale(1); opacity: 1; }
 }
 .choice-tiles {
     display: grid;
@@ -279,7 +278,7 @@
     gap: 12px;
     margin-top: auto;
 }
-.choice-tile, .choice-slot-empty { min-height: 80px; border-radius: 18px; }
+.choice-tile { min-height: 80px; border-radius: 18px; }
 .choice-tile {
     border: 4px solid #2f2f2f;
     box-shadow: 4px 4px 0 #2f2f2f;
@@ -294,7 +293,6 @@
 .choice-tile.slot-1 { background: #4ecdc4; }
 .choice-tile.slot-2 { background: #ffe66d; }
 .choice-tile.slot-3 { background: #ffffff; }
-.choice-slot-empty { border: 4px dashed rgba(47, 47, 47, .2); }
 .stage .number-pad { margin-top: auto; }
 .stage-summary { align-items: center; justify-content: center; gap: 16px; text-align: center; }
 .summary-stars { display: flex; gap: 8px; font-size: 3.5rem; }
@@ -530,11 +528,12 @@ button.stage-node { cursor: pointer; }
         animation: none !important;
         transition: none !important;
     }
-    .choice-tile.leaving { opacity: .35; }
 }
 
 /* Every 360px-wide phone: the duel label fits its half of the row, and nothing on Home is squashed. */
 .home > * { flex-shrink: 0; }
+/* The closet scrolls instead of squeezing: the hint bubble never lands on the "on the head" title. */
+.closet > * { flex-shrink: 0; }
 .home-top .sticker-btn { white-space: nowrap; }
 .home-row .sticker-btn { font-size: 1.4rem; }
 .home-counters { gap: 6px; }

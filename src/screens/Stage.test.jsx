@@ -37,31 +37,54 @@ test('a right answer stays on screen for 600ms, then the next question comes', (
   expect(card(container).textContent).toContain('2 + 2');
 });
 
-test('a wrong tile shakes and then leaves its slot empty; the card itself stays still', () => {
+const tileEls = (root) => [...root.querySelectorAll('.choice-tile')];
+
+test('a wrong tile brings a whole new set of four answers; the card shakes and the new tiles wait a moment', () => {
   planned = [choice('q0', 1, 2, [3, 4, 5, 6])];
   const { container } = mount(<Stage profile={profile()} onComplete={() => {}} onExit={() => {}} />);
   click(byText(container, '.choice-tile', '4'));
-  const leaving = byText(container, '.choice-tile', '4');
-  expect(leaving.className).toContain('leaving');
-  expect(leaving.disabled).toBe(true);
-  expect(card(container).className).not.toContain('shake');
+  const fresh = tiles(container);
+  expect(fresh).toHaveLength(4);
+  expect(fresh).toContain('3');
+  expect(fresh.filter((t) => ['4', '5', '6'].includes(t))).toEqual([]);
+  expect(card(container).className).toContain('shake');
+  expect(tileEls(container).every((t) => t.disabled)).toBe(true);
   later(450);
-  expect(tiles(container)).toEqual(['3', '5', '6']);
-  expect(container.querySelectorAll('.choice-slot-empty')).toHaveLength(1);
+  expect(tileEls(container).every((t) => !t.disabled)).toBe(true);
+  expect(tiles(container)).toEqual(fresh);
 });
 
-test('after two misses both wrong tiles are gone while the answer is shown, for 1800ms', () => {
+test('after two misses the answer is shown for 1800ms with the tiles locked, then the next question comes', () => {
   planned = [choice('q0', 1, 2, [3, 4, 5, 6]), choice('q1', 2, 2, [4, 5, 6, 7])];
   const { container } = mount(<Stage profile={profile()} onComplete={() => {}} onExit={() => {}} />);
   click(byText(container, '.choice-tile', '4'));
-  click(byText(container, '.choice-tile', '5'));
   later(450);
-  expect(tiles(container)).toEqual(['3', '6']);
+  const fresh = tiles(container);
+  click(tileEls(container).find((t) => t.textContent !== '3'));
+  expect(tiles(container)).toEqual(fresh);
+  expect(tileEls(container).every((t) => t.disabled)).toBe(true);
   expect(bubble(container)).toContain('3');
-  later(1800 - 450 - 1);
+  later(1800 - 1);
   expect(card(container).textContent).toContain('1 + 2');
   later(1);
   expect(card(container).textContent).toContain('2 + 2');
+});
+
+test('the message of an answer goes away when the next question comes', () => {
+  planned = [choice('q0', 1, 2, [3, 4, 5, 6]), choice('q1', 2, 2, [4, 5, 6, 7]), choice('q2', 3, 3, [6, 7, 8, 9])];
+  const { container } = mount(<Stage profile={profile()} onComplete={() => {}} onExit={() => {}} />);
+  click(byText(container, '.choice-tile', '4'));
+  later(450);
+  click(tileEls(container).find((t) => t.textContent !== '3'));
+  expect(bubble(container)).toContain('3');
+  later(1800);
+  expect(card(container).textContent).toContain('2 + 2');
+  expect(bubble(container)).toBe('');
+  click(byText(container, '.choice-tile', '4'));
+  expect(bubble(container)).not.toBe('');
+  later(600);
+  expect(card(container).textContent).toContain('3 + 3');
+  expect(bubble(container)).toBe('');
 });
 
 test('pad keys typed in one quick burst still check the whole answer', () => {

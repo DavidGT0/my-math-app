@@ -1,6 +1,6 @@
 // The duel: two players race on one phone, each with exercises at their own level.
 // Pure: the screen keeps the clock and passes `now` in; a duel never touches the brain.
-import { SKILLS, generateForSkill, makeChoices } from './skills';
+import { SKILLS, generateForSkill, makeChoices, freshChoices } from './skills';
 import { currentSkill } from './brain';
 
 export const DUEL_TARGET = 10;
@@ -35,12 +35,12 @@ export function createDuel(brains, rng = Math.random) {
 }
 
 /**
- * One tap by one player. Rejected choices become null, so the other tiles keep their places.
+ * One tap by one player. A miss holds the player and brings a whole new set of tiles.
  * @returns {{duel: object, event: 'correct' | 'wrong' | 'win' | 'ignored'}}
  */
 export function duelAnswer(duel, player, value, now, brains, rng = Math.random) {
   const me = duel.players[player];
-  if (duel.winner !== null || !me || now < me.heldUntil || value === null || !me.question.choices.includes(value)) {
+  if (duel.winner !== null || !me || now < me.heldUntil || !me.question.choices.includes(value)) {
     return { duel, event: 'ignored' };
   }
   const players = [...duel.players];
@@ -53,7 +53,7 @@ export function duelAnswer(duel, player, value, now, brains, rng = Math.random) 
     players[player] = { ...me, score, question: duelQuestion(brains[player], rng, me.question) };
     return { duel: { ...duel, players }, event: 'correct' };
   }
-  const choices = me.question.choices.map((c) => (c === value ? null : c));
+  const choices = freshChoices(me.question, me.question.choices, rng);
   players[player] = { ...me, question: { ...me.question, choices }, heldUntil: now + WRONG_HOLD_MS };
   return { duel: { ...duel, players }, event: 'wrong' };
 }

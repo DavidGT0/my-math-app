@@ -1,6 +1,6 @@
 // "The brain": how well each skill is known, which ones are open,
 // which exercises go into the next stage, and what a finished stage teaches us.
-import { SKILLS, generateForSkill, makeChoices, shuffle } from './skills';
+import { SKILLS, generateForSkill, makeChoices, choiceBase, shuffle } from './skills';
 import { makePuzzle, puzzleKindsFor, puzzleKey } from './puzzles';
 
 export const KNOWN_START = 70;
@@ -165,9 +165,7 @@ export function planStage(brain, rng = Math.random) {
   const ordered = [exercises[0], ...shuffle(exercises.slice(1), rng)];
   return ordered.map((e, i) => {
     const mode = answerMode(brain, e.skill);
-    const base = e.kind === 'sequence' ? { answer: e.answer, grain: Math.abs(e.step) }
-      : e.kind === 'missing' ? { answer: e.answer } : e;
-    return { ...e, id: `q${i}`, mode, choices: mode === 'choice' ? makeChoices(base, rng, e.extraChoices ?? []) : null };
+    return { ...e, id: `q${i}`, mode, choices: mode === 'choice' ? makeChoices(choiceBase(e), rng, e.extraChoices ?? []) : null };
   });
 }
 

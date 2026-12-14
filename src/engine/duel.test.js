@@ -7,7 +7,7 @@ import { seededRng } from './testRng';
 const deepFreeze = (o) => { Object.values(o).forEach((v) => v && typeof v === 'object' && deepFreeze(v)); return Object.freeze(o); };
 const gradeOf = (id) => SKILLS.find((s) => s.id === id).grade;
 const qKey = (q) => `${q.op}|${q.a}|${q.b}`;
-const wrongOf = (q) => q.choices.find((c) => c !== null && c !== q.answer);
+const wrongOf = (q) => q.choices.find((c) => c !== q.answer);
 const brains = [createBrain(1), createBrain(3)];
 
 test('constants', () => {
@@ -56,7 +56,7 @@ test('a right answer scores for that player only and brings a new question', () 
   expect(duel.players[0]).toBe(d.players[0]);
 });
 
-test('a wrong answer removes the tile and holds that player for one second', () => {
+test('a wrong answer brings a whole new set of tiles and holds that player for one second', () => {
   const d = deepFreeze(createDuel(brains, seededRng(4)));
   const q = d.players[0].question;
   const wrong = wrongOf(q);
@@ -64,8 +64,10 @@ test('a wrong answer removes the tile and holds that player for one second', () 
   expect(r.event).toBe('wrong');
   expect(r.duel.players[0].score).toBe(0);
   expect(r.duel.players[0].heldUntil).toBe(6000);
-  expect(r.duel.players[0].question.choices).toContain(null);
-  expect(r.duel.players[0].question.choices).not.toContain(wrong);
+  const fresh = r.duel.players[0].question.choices;
+  expect(fresh).toHaveLength(4);
+  expect(fresh).toContain(q.answer);
+  expect(fresh.filter((c) => c !== q.answer && q.choices.includes(c))).toEqual([]);
   expect(r.duel.players[0].question.answer).toBe(q.answer);
   expect(duelAnswer(r.duel, 0, q.answer, 5999, brains).event).toBe('ignored');
   expect(duelAnswer(r.duel, 0, q.answer, 6000, brains).event).toBe('correct');

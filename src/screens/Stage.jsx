@@ -13,8 +13,8 @@ import { STAGE_COPY as T, JOURNEY_COPY as J, CLOSET_COPY as C } from '../copy';
 
 const CORRECT_PAUSE_MS = 600;
 const REVEAL_PAUSE_MS = 1800;
-// A wrong tile shakes for this long before its slot empties.
-const LEAVE_MS = 450;
+// After a miss the new set of tiles waits this long before it answers.
+const WRONG_HOLD_MS = 450;
 const pickPhrase = (list) => list[Math.floor(Math.random() * list.length)];
 
 // One stage of 8 questions. It cannot be failed: a miss is retried, two misses show the answer
@@ -31,22 +31,23 @@ export default function Stage({ profile, place, onComplete, onExit }) {
     // Read by key handlers, so keys arriving faster than a re-render still add up.
     const typedRef = useRef('');
     const setTyped = useCallback((value) => { typedRef.current = value; setTypedState(value); }, []);
-    // Wrong tiles still shaking before they leave: [{ qid, value }].
-    const [leaving, setLeaving] = useState([]);
+    // Right after a miss the new tiles wait a moment, so a quick second tap does not land on one.
+    const [held, setHeld] = useState(false);
+    const heldRef = useRef(false);
     // All questions are answered; only the last pause is left before the summary.
     const [completed, setCompleted] = useState(false);
     // What this stage paid, computed from the profile as it was before recording.
     const [reward, setReward] = useState(null);
     const [feedback, setFeedback] = useState({ text: T.start, type: '', id: 0 });
     const timerRef = useRef(null);
-    const leaveTimersRef = useRef([]);
+    const holdTimerRef = useRef(null);
     const reportedRef = useRef(false);
     // What ends the running pause early (only used after the last answer).
     const endPauseRef = useRef(null);
 
     useEffect(() => () => {
         clearTimeout(timerRef.current);
-        leaveTimersRef.current.forEach(clearTimeout);
+        clearTimeout(holdTimerRef.current);
     }, []);
 
     const question = pause ? pause.question : currentQuestion(stage);
@@ -55,7 +56,7 @@ export default function Stage({ profile, place, onComplete, onExit }) {
     const submit = useCallback((value) => {
         const stage = stageRef.current;
         const question = currentQuestion(stage);
-        if (pausedRef.current || !question) return;
+        if (pausedRef.current || heldRef.current || !question) return;
         const { state: next, event, comesBack } = stageAnswer(stage, value);
         setTyped('');
         const say = (text, type) => setFeedback((f) => ({ text, type, id: f.id + 1 }));
@@ -68,28 +69,28 @@ export default function Stage({ profile, place, onComplete, onExit }) {
             onComplete(summary);
         }
         const isCorrect = event === 'correct';
-        if (!isCorrect && question.mode !== 'pad') {
-            const gone = { qid: question.id, value };
-            setLeaving((l) => [...l, gone]);
-            leaveTimersRef.current.push(setTimeout(() => setLeaving((l) => l.filter((x) => x !== gone)), LEAVE_MS));
-        }
         if (event === 'wrong') {
             say(pickPhrase(T.wrong), 'error');
             setStage(next);
+            if (question.mode !== 'pad') {
+                heldRef.current = true;
+                setHeld(true);
+                holdTimerRef.current = setTimeout(() => { heldRef.current = false; setHeld(false); }, WRONG_HOLD_MS);
+            }
             return;
         }
         const revealText = (comesBack ? T.reveal : T.revealFinal).replace('{answer}', question.answer);
         say(isCorrect ? pickPhrase(T.correct) : revealText, isCorrect ? 'success' : 'reveal');
-        // During a reveal the second wrong tile leaves too; only the others stay.
-        const remaining = isCorrect ? stage.remainingChoices : stage.remainingChoices?.filter((c) => c !== value);
         pausedRef.current = true;
-        setPause({ question, remaining });
+        setPause({ question, shown: stage.shownChoices });
         const endPause = () => {
             clearTimeout(timerRef.current);
             endPauseRef.current = null;
             pausedRef.current = false;
             setStage(next);
             setPause(null);
+            // The next question starts without the last answer's message.
+            setFeedback((f) => ({ ...f, text: '', type: '' }));
         };
         endPauseRef.current = endPause;
         timerRef.current = setTimeout(endPause, isCorrect ? CORRECT_PAUSE_MS : REVEAL_PAUSE_MS);
@@ -142,10 +143,8 @@ export default function Stage({ profile, place, onComplete, onExit }) {
     }
 
     const slot = pause ? question.answer : (typed || '?');
-    const remaining = pause ? pause.remaining : stage.remainingChoices;
-    // A wrong pad answer shakes the card; a wrong tile shakes by itself.
-    const cardMotion = feedback.type === 'error' && padMode ? 'shake' : feedback.type === 'success' ? 'pop' : '';
-    const leavingHere = leaving.filter((l) => l.qid === question.id).map((l) => l.value);
+    const shown = pause ? pause.shown : stage.shownChoices;
+    const cardMotion = feedback.type === 'error' ? 'shake' : feedback.type === 'success' ? 'pop' : '';
 
     return (
         <div className="screen stage">
@@ -182,10 +181,9 @@ export default function Stage({ profile, place, onComplete, onExit }) {
                 ? <NumberPad onKey={pressKey} disabled={Boolean(pause)} deleteLabel={T.deleteAria} okLabel={T.checkAria} />
                 : (
                     <ChoiceTiles
-                        choices={question.choices.map((c) => (remaining?.includes(c) || leavingHere.includes(c) ? c : null))}
-                        leaving={leavingHere}
+                        choices={shown}
                         onPick={submit}
-                        disabled={Boolean(pause)}
+                        disabled={Boolean(pause) || held}
                     />
                 )}
         </div>
