@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import Character from '../art/Character';
+import { lookOf } from '../engine/closet';
 import WorldDecor from '../art/WorldDecor';
 import { STAGES_PER_WORLD, chestsAfter, isWorldComplete, stageStatus, worldStars } from '../engine/journey';
 import { JOURNEY_COPY as J } from '../copy';
@@ -65,7 +66,7 @@ export default function WorldPath({ profile, worldId, onPlay, onBack }) {
                             </button>,
                             status === 'current' && (
                                 <div key="hero" className="path-hero" style={{ bottom: bottomOf(i) + 30, left: `${leftOf(i)}%` }}>
-                                    <Character id={profile.character} size={64} />
+                                    <Character id={profile.character} size={64} {...lookOf(profile)} />
                                 </div>
                             ),
                             chest,
@@ -73,7 +74,7 @@ export default function WorldPath({ profile, worldId, onPlay, onBack }) {
                     })}
                     {isWorldComplete(journey, worldId) && (
                         <div className="path-hero" style={{ bottom: bottomOf(STAGES_PER_WORLD - 1) + 30, left: `${leftOf(STAGES_PER_WORLD - 1)}%` }}>
-                            <Character id={profile.character} size={64} />
+                            <Character id={profile.character} size={64} {...lookOf(profile)} />
                         </div>
                     )}
                 </div>

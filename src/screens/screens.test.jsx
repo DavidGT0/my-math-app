@@ -3,7 +3,10 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import ProfilePicker from './ProfilePicker';
 import Home from './Home';
 
-const profile = (id, name) => ({ id, name, grade: 2, character: 'cat', createdAt: 0, freePracticeBest: 0, stars: { balance: 0, total: 0 } });
+const profile = (id, name) => ({
+  id, name, grade: 2, character: 'cat', createdAt: 0, freePracticeBest: 0, stars: { balance: 0, total: 0 },
+  journey: { forest: [], sea: [], space: [] }, closet: { owned: [], worn: { head: null, face: null, neck: null } },
+});
 const noop = () => {};
 
 test('picker shows the add card with fewer than 4 players', () => {
@@ -63,9 +66,7 @@ test('home shows the journey button and the star counter', () => {
   expect(html).not.toContain('שלב לדוגמה');
 });
 
-const journeyProfile = (forest) => ({
-  ...profile('a', 'נועה'), stars: { balance: 0, total: 0 }, journey: { forest, sea: [], space: [] },
-});
+const journeyProfile = (forest) => ({ ...profile('a', 'נועה'), journey: { forest, sea: [], space: [] } });
 
 test('world picker shows the three worlds and progress', async () => {
   const { default: WorldPicker } = await import('./WorldPicker');
@@ -122,4 +123,22 @@ test('a mastered skill is answered with the number pad', async () => {
   const html = renderToStaticMarkup(<Stage profile={{ ...profile('a', 'נועה'), brain: { mastery: { add10: 90 }, mistakes: [] } }} onComplete={noop} onExit={noop} />);
   expect(html.match(/<button[^>]*class="pad-key/g)).toHaveLength(12);
   expect(html).not.toContain('choice-tile');
+});
+
+test('home has the closet button', () => {
+  const html = renderToStaticMarkup(<Home profile={profile('a', 'נועה')} onJourney={noop} onCloset={noop} onFreePractice={noop} onSwitchPlayer={noop} />);
+  expect(html).toContain('ארון');
+});
+
+test('the closet shows every item with its state', async () => {
+  const { default: Closet } = await import('./Closet');
+  const p = { ...profile('a', 'נועה'), stars: { balance: 12, total: 40 }, closet: { owned: ['cap'], worn: { head: 'cap', face: null, neck: null } } };
+  const html = renderToStaticMarkup(<Closet profile={p} onBuy={noop} onWear={noop} onBack={noop} />);
+  const tiles = html.match(/<button[^>]*class="item-tile[^"]*"[^>]*>.*?<\/button>/g);
+  expect(tiles).toHaveLength(15);
+  expect(tiles.filter((t) => t.includes('👕'))).toHaveLength(1);
+  expect(tiles.find((t) => t.includes('item-crown'))).toContain('60');
+  expect(tiles.filter((t) => t.includes('🔒'))).toHaveLength(3);
+  expect(html).toContain('⭐ 12');
+  expect(html.match(/item-cap/g).length).toBeGreaterThanOrEqual(2);
 });

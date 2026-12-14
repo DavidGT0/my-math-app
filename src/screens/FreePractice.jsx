@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Character from '../art/Character';
+import { lookOf } from '../engine/closet';
 import NumberPad from '../components/NumberPad';
 import { generateExercise, isCorrect, OPERATORS, RANGES, ROUND_SECONDS } from '../engine/freePractice';
 import { applyKey, handlePhysicalKey } from '../engine/numberPad';
@@ -83,7 +84,7 @@ export default function FreePractice({ profile, onRoundEnd, onExit }) {
                 <div className="fp-top">
                     <button className="sticker-btn small" aria-label={T.homeAria} onClick={onExit}>🏠</button>
                     <div className="pet">
-                        <Character id={profile.character} size={56} />
+                        <Character id={profile.character} size={56} {...lookOf(profile)} />
                         <span className="bubble">{T.ready}</span>
                     </div>
                 </div>
@@ -128,7 +129,7 @@ export default function FreePractice({ profile, onRoundEnd, onExit }) {
             </div>
 
             <div className="pet">
-                <Character id={profile.character} size={56} />
+                <Character id={profile.character} size={56} {...lookOf(profile)} />
                 {feedback.text && <span className={`bubble ${feedback.type}`}>{feedback.text}</span>}
             </div>
 
