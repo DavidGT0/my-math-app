@@ -261,3 +261,12 @@ test('saved mistakes with a wrong answer, broken numbers or a locked skill are d
   ] }, 1);
   expect(b.mistakes).toEqual([good]);
 });
+
+test('a replayed mistake missed again goes to the back of the list, so it is not the first one dropped', () => {
+  const again = ex('add20', '+', 10, 1, 11);
+  const others = Array.from({ length: MAX_MISTAKES - 1 }, (_, i) => ({ ...ex('add20', '+', 10, i + 2, i + 12), streak: 0 }));
+  let b = applyStageResults({ mastery: { add20: 50 }, mistakes: [{ ...again, streak: 1 }, ...others] }, [result(again, 'choice', false)]);
+  expect(b.mistakes[MAX_MISTAKES - 1]).toEqual({ ...again, streak: 0 });
+  b = applyStageResults(b, [result(ex('add20', '+', 11, 9, 20), 'choice', false)]);
+  expect(b.mistakes.some((m) => m.b === 1 && m.a === 10)).toBe(true);
+});

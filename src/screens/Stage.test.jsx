@@ -2,6 +2,7 @@
 import { test, expect, vi, beforeEach, afterEach } from 'vitest';
 import Stage from './Stage';
 import { mount, click, byText, act } from '../test/dom';
+import { closeTopDialog } from '../components/backHandlers';
 import { createBrain } from '../engine/brain';
 import { createCloset } from '../engine/closet';
 import { createJourney } from '../engine/journey';
@@ -124,4 +125,28 @@ test('the last stage of a world fits all five reward lines in a compact summary'
   const summary = container.querySelector('.stage-summary');
   expect(summary.querySelectorAll('.reward-line')).toHaveLength(5);
   expect(summary.className).toContain('many');
+});
+
+test('the back button during the pause after the last answer shows the summary', () => {
+  planned = [choice('q0', 1, 2, [3, 4, 5, 6])];
+  const onExit = vi.fn();
+  const { container } = mount(<Stage profile={profile()} onComplete={() => {}} onExit={onExit} />);
+  click(byText(container, '.choice-tile', '3'));
+  let handled;
+  act(() => { handled = closeTopDialog(); });
+  expect(handled).toBe(true);
+  expect(container.querySelector('.stage-summary')).not.toBeNull();
+  expect(onExit).not.toHaveBeenCalled();
+  expect(closeTopDialog()).toBe(false);
+});
+
+test('pad keys after an answer, before the screen catches up, are ignored during its pause', () => {
+  planned = [pad('q0', 5, 7), pad('q1', 1, 1)];
+  const { container } = mount(<Stage profile={profile()} onComplete={() => {}} onExit={() => {}} />);
+  act(() => {
+    for (const key of ['1', '2', 'Enter', '3', 'Enter']) window.dispatchEvent(new KeyboardEvent('keydown', { key, cancelable: true }));
+  });
+  expect(container.querySelector('.stage-pet .bubble').className).toContain('success');
+  later(600);
+  expect(card(container).textContent).toContain('1 + 1 = ?');
 });

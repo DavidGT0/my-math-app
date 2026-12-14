@@ -28,8 +28,10 @@ const DIRECTION_CONTROLS = /[\u202A-\u202E\u2066-\u2069]/g;
 const EDGE_INVISIBLES = /^[\s\p{Cf}]+|[\s\p{Cf}]+$/gu;
 const VISIBLE = /[^\s\p{Cf}\p{Z}]/u;
 const segmenter = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
+// Without Intl.Segmenter: a code point with its marks, skin tone and joined (ZWJ) parts.
+const LETTER = /[\s\S][\p{M}\u{1F3FB}-\u{1F3FF}]*(?:\u200D[^\p{M}][\p{M}\u{1F3FB}-\u{1F3FF}]*)*/gu;
 // What a person sees as one letter: an emoji built from several code points counts once.
-const letters = (text) => (segmenter ? [...segmenter.segment(text)].map((s) => s.segment) : [...text]);
+const letters = (text) => (segmenter ? [...segmenter.segment(text)].map((s) => s.segment) : text.match(LETTER) ?? []);
 
 /** A name as it is stored: no direction controls, no invisible edges, single spaces. */
 export function cleanName(raw) {
@@ -101,7 +103,10 @@ export function validateProfileInput(state, input, editingId) {
   }
   if (!VISIBLE.test(name)) return { ok: false, error: 'name-empty' };
   if (letters(name).length > NAME_MAX_LENGTH) return { ok: false, error: 'name-too-long' };
-  if (state.profiles.some((p) => p.id !== editingId && nameKey(p.name) === nameKey(name))) {
+  // Keeping one's own name is always allowed, even if cleaning old data made it equal another one.
+  const own = editingId === undefined ? undefined : getProfile(state, editingId);
+  const keepsName = own !== undefined && nameKey(own.name) === nameKey(name);
+  if (!keepsName && state.profiles.some((p) => p.id !== editingId && nameKey(p.name) === nameKey(name))) {
     return { ok: false, error: 'name-taken' };
   }
   if (!GRADES.includes(input.grade)) return { ok: false, error: 'bad-grade' };

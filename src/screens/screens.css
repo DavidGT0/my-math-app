@@ -565,7 +565,8 @@ button.stage-node { cursor: pointer; }
 }
 
 /* The timer switch looks small but takes a finger-sized tap (60x30 drawn, 72x50 to tap). */
-.switch { padding: 0; font: inherit; }
+/* A <button> is border-box by default: keep the old 60×30 inside the 3px border (66×36). */
+.switch { padding: 0; font: inherit; box-sizing: content-box; }
 .switch::after { content: ''; position: absolute; inset: -13px -9px; }
 /* Room for the "stop" button's bottom edge, so it is never cut off. */
 .free-practice.playing .stop-btn-big { margin-bottom: 8px; }

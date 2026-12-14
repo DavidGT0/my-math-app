@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { closeTopDialog } from './components/backHandlers';
@@ -37,16 +37,21 @@ function App() {
 
     // Android hardware back button: close an open dialog, else go one screen back;
     // leave the app only from the first screen.
+    // Registered once; it reads the screen now shown through a ref.
+    const onBackRef = useRef(null);
     useEffect(() => {
-        if (!Capacitor.isNativePlatform()) return undefined;
-        const listener = CapacitorApp.addListener('backButton', () => {
+        onBackRef.current = () => {
             if (closeTopDialog()) return;
             const target = backTarget(screen, profileCount);
             if (target) setScreen(target);
             else CapacitorApp.exitApp();
-        });
+        };
+    });
+    useEffect(() => {
+        if (!Capacitor.isNativePlatform()) return undefined;
+        const listener = CapacitorApp.addListener('backButton', () => onBackRef.current?.());
         return () => { listener.then((l) => l.remove()); };
-    }, [screen, profileCount]);
+    }, []);
 
     let content;
     switch (screen.name) {

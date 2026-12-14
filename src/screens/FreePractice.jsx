@@ -10,7 +10,10 @@ import { FREE_PRACTICE_COPY as T } from '../copy';
 export default function FreePractice({ profile, onRoundEnd, onExit }) {
     const [difficulty, setDifficulty] = useState(10);
     const [operator, setOperator] = useState('+');
-    const [nums, setNums] = useState({ n1: 0, n2: 0 });
+    const [nums, setNumsState] = useState({ n1: 0, n2: 0 });
+    // Read by check, so a second answer in a burst of keys is checked against the new exercise.
+    const numsRef = useRef(nums);
+    const setNums = useCallback((value) => { numsRef.current = value; setNumsState(value); }, []);
     const [score, setScore] = useState(0);
     const [timeLeft, setTimeLeft] = useState(ROUND_SECONDS);
     const [gameStarted, setGameStarted] = useState(false);
@@ -58,7 +61,8 @@ export default function FreePractice({ profile, onRoundEnd, onExit }) {
     const check = useCallback(() => {
         const typed = answerRef.current;
         if (typed === '') return;
-        if (isCorrect(nums.n1, nums.n2, operator, typed)) {
+        const { n1, n2 } = numsRef.current;
+        if (isCorrect(n1, n2, operator, typed)) {
             setScore((s) => s + 1);
             setNums(generateExercise(difficulty, operator));
             setFeedback({ text: T.correct, type: 'success' });
@@ -66,7 +70,7 @@ export default function FreePractice({ profile, onRoundEnd, onExit }) {
             setFeedback({ text: T.wrong, type: 'error' });
         }
         setAnswer('');
-    }, [nums, operator, difficulty, setAnswer]);
+    }, [operator, difficulty, setAnswer, setNums]);
 
     const pressKey = useCallback((key) => {
         if (key === 'ok') { check(); return; }

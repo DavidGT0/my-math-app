@@ -39,3 +39,21 @@ test('the name field counts an emoji as one letter', () => {
   expect(field.value).toBe(family.repeat(NAME_MAX_LENGTH));
   view.unmount();
 });
+
+test('typing into the middle of a full name keeps the name as it was', () => {
+  const view = mount(<ProfileForm mode="create" onSubmit={() => null} />);
+  const field = view.container.querySelector('input');
+  const full = 'א'.repeat(NAME_MAX_LENGTH);
+  typeInto(field, full);
+  typeInto(field, `אאב${'א'.repeat(NAME_MAX_LENGTH - 2)}`);
+  expect(field.value).toBe(full);
+  view.unmount();
+});
+
+test('a long pasted name into an empty field is cut to the limit', () => {
+  const view = mount(<ProfileForm mode="create" onSubmit={() => null} />);
+  const field = view.container.querySelector('input');
+  typeInto(field, 'ב'.repeat(NAME_MAX_LENGTH + 5));
+  expect(field.value).toBe('ב'.repeat(NAME_MAX_LENGTH));
+  view.unmount();
+});

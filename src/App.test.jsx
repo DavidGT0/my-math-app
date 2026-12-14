@@ -59,7 +59,7 @@ test('leaving a stage in the middle does not hop and saves nothing', () => {
   expect(JSON.parse(localStorage.getItem(STORAGE_KEY)).profiles[0].journey.forest).toHaveLength(0);
 });
 
-test('a locked stage on the path cannot be opened', () => {
+test('a locked stage on the path is not a button and opens nothing', () => {
   const { container } = openForest();
   const locked = container.querySelectorAll('.stage-node.locked')[0];
   click(locked);

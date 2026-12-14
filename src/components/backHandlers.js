@@ -1,5 +1,7 @@
 // Open dialogs register here, so the Android back button closes the top one
 // instead of leaving the screen behind it.
+// Order: a dialog opened from inside another one registers after it (its effect runs later),
+// so it is on top and closes first; closing it unregisters it and uncovers the one below.
 const handlers = [];
 
 /** Registers `close` while a dialog is open; returns the function that unregisters it. */

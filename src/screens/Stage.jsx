@@ -20,7 +20,11 @@ const pickPhrase = (list) => list[Math.floor(Math.random() * list.length)];
 // One stage of 8 questions. It cannot be failed: a miss is retried, two misses show the answer
 // and the question comes back later. Leaving in the middle saves nothing.
 export default function Stage({ profile, place, onComplete, onExit }) {
-    const [stage, setStage] = useState(() => startStage(planStage(profile.brain)));
+    const [stage, setStageState] = useState(() => startStage(planStage(profile.brain)));
+    // Read by answer handlers, so a burst of keys sees the latest question and pause.
+    const stageRef = useRef(stage);
+    const pausedRef = useRef(false);
+    const setStage = useCallback((value) => { stageRef.current = value; setStageState(value); }, []);
     // While a pause runs, the question stays on screen with its answer, and input is locked.
     const [pause, setPause] = useState(null);
     const [typed, setTypedState] = useState('');
@@ -49,7 +53,9 @@ export default function Stage({ profile, place, onComplete, onExit }) {
     const finished = !pause && isStageDone(stage);
 
     const submit = useCallback((value) => {
-        if (pause || !question) return;
+        const stage = stageRef.current;
+        const question = currentQuestion(stage);
+        if (pausedRef.current || !question) return;
         const { state: next, event, comesBack } = stageAnswer(stage, value);
         setTyped('');
         const say = (text, type) => setFeedback((f) => ({ text, type, id: f.id + 1 }));
@@ -76,25 +82,27 @@ export default function Stage({ profile, place, onComplete, onExit }) {
         say(isCorrect ? pickPhrase(T.correct) : revealText, isCorrect ? 'success' : 'reveal');
         // During a reveal the second wrong tile leaves too; only the others stay.
         const remaining = isCorrect ? stage.remainingChoices : stage.remainingChoices?.filter((c) => c !== value);
+        pausedRef.current = true;
         setPause({ question, remaining });
         const endPause = () => {
             clearTimeout(timerRef.current);
             endPauseRef.current = null;
+            pausedRef.current = false;
             setStage(next);
             setPause(null);
         };
         endPauseRef.current = endPause;
         timerRef.current = setTimeout(endPause, isCorrect ? CORRECT_PAUSE_MS : REVEAL_PAUSE_MS);
-    }, [pause, question, stage, onComplete, place, profile, setTyped]);
+    }, [onComplete, place, profile, setTyped, setStage]);
 
     const pressKey = useCallback((key) => {
-        if (pause) return;
+        if (pausedRef.current) return;
         if (key === 'ok') {
             if (typedRef.current !== '') submit(Number(typedRef.current));
             return;
         }
         setTyped(applyKey(typedRef.current, key));
-    }, [pause, submit, setTyped]);
+    }, [submit, setTyped]);
 
     // After the last answer, ✕ or the back button skips the pause and shows the summary,
     // so the stars and the chest are always seen.

@@ -5,6 +5,13 @@ import ConfirmDialog from '../components/ConfirmDialog';
 import { GRADES, limitName } from '../engine/state';
 import { PROFILE_COPY as T } from '../copy';
 
+// A full name stays as it is when more is typed (even in the middle); a long paste into
+// an empty field is cut to the limit.
+const nextName = (old, typed) => {
+    const cut = limitName(typed);
+    return cut === typed || old === '' ? cut : old;
+};
+
 export default function ProfileForm({ mode, initial, isFirstProfile = false, onSubmit, onDelete, onCancel }) {
     const [name, setName] = useState(initial?.name ?? '');
     const [grade, setGrade] = useState(initial?.grade ?? 1);
@@ -28,7 +35,7 @@ export default function ProfileForm({ mode, initial, isFirstProfile = false, onS
                     className="name-input"
                     value={name}
                     placeholder={T.namePlaceholder}
-                    onChange={(e) => { setName(limitName(e.target.value)); setError(null); }}
+                    onChange={(e) => { setName((old) => nextName(old, e.target.value)); setError(null); }}
                 />
             </label>
             {error && <p className="form-error">{T.errors[error] ?? T.errors.other}</p>}

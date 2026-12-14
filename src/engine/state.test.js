@@ -371,3 +371,29 @@ describe('names', () => {
     expect(validateProfileInput(s, input('\u200Fא\u200B')).error).toBe('name-taken');
   });
 });
+
+test('a player whose saved name became the same as another one can still be edited', () => {
+  const s = normalizeState({ profiles: [
+    { id: 'a', name: 'א  ב', grade: 2, character: 'cat' }, { id: 'b', name: 'א ב', grade: 2, character: 'cat' },
+  ] });
+  expect(updateProfile(s, 'a', input('א ב', { grade: 3 })).ok).toBe(true);
+  expect(updateProfile(s, 'a', input('ב א')).ok).toBe(true);
+  expect(updateProfile(s, 'b', input('ג')).ok).toBe(true);
+});
+
+test('without Intl.Segmenter an emoji is still never cut in half', async () => {
+  const { vi } = await import('vitest');
+  vi.resetModules();
+  vi.stubGlobal('Intl', { ...Intl, Segmenter: undefined });
+  try {
+    const fresh = await import('./state');
+    const family = '\u{1F468}\u200D\u{1F469}\u200D\u{1F467}';
+    const wave = '\u{1F44B}\u{1F3FD}';
+    expect(fresh.limitName(family.repeat(NAME_MAX_LENGTH + 1))).toBe(family.repeat(NAME_MAX_LENGTH));
+    expect(fresh.limitName(wave.repeat(NAME_MAX_LENGTH + 1))).toBe(wave.repeat(NAME_MAX_LENGTH));
+    expect(fresh.validateProfileInput(createInitialState(), input(family.repeat(NAME_MAX_LENGTH))).ok).toBe(true);
+  } finally {
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  }
+});

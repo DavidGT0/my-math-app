@@ -186,7 +186,8 @@ export function applyStageResults(brain, results) {
     const k = mistakeKey(exercise);
     const existing = mistakes.find((m) => mistakeKey(m) === k);
     if (!firstTryCorrect) {
-      if (existing) existing.streak = 0;
+      // Missed again: it starts over at the back, so it is not the first one dropped.
+      if (existing) mistakes = [...mistakes.filter((m) => m !== existing), { ...existing, streak: 0 }];
       else mistakes.push({ skill, op: exercise.op, a: exercise.a, b: exercise.b, answer: exercise.answer, streak: 0 });
     } else if (existing) {
       existing.streak += 1;
