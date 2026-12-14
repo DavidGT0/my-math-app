@@ -249,3 +249,21 @@ test('the character hops on the path only right after finishing the current stag
   const replay = renderToStaticMarkup(<WorldPath profile={p} worldId="forest" hopFrom={2} onPlay={noop} onBack={noop} />);
   expect(replay).not.toContain('arriving');
 });
+
+test('long duel exercises get a smaller size, like in a stage', async () => {
+  const { default: Duel } = await import('./Duel');
+  const { exerciseSize } = await import('../engine/stage');
+  const big = { mastery: { ops10000: 0 }, mistakes: [] };
+  const players = [{ ...profile('a', 'א'), brain: big }, { ...profile('b', 'ב'), brain: big }];
+  let longOnes = 0;
+  for (let i = 0; i < 20; i++) {
+    const html = renderToStaticMarkup(<Duel players={players} onWin={noop} onAgain={noop} onExit={noop} />);
+    for (const [, cls, a, op, b] of html.matchAll(/class="exercise-display duel-card ?([a-z]*)"[^>]*>(\d+) (\S) (\d+) =/g)) {
+      const answer = { '+': +a + +b, '-': a - b, '×': a * b, '÷': a / b }[op];
+      const expected = exerciseSize({ a: +a, b: +b, answer });
+      expect(cls).toBe(expected);
+      if (expected) longOnes++;
+    }
+  }
+  expect(longOnes).toBeGreaterThan(0);
+});

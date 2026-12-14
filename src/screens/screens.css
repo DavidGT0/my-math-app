@@ -471,6 +471,8 @@ button.stage-node { cursor: pointer; }
 .duel-dot { width: 11px; height: 11px; border-radius: 50%; border: 2px solid #2f2f2f; box-sizing: border-box; }
 .duel-dot.filled { background: #ffe66d; }
 .duel-card { font-size: 2.2rem; margin: 0; padding: 4px 8px; white-space: nowrap; }
+.duel-card.long { font-size: 1.7rem; }
+.duel-card.xlong { font-size: 1.35rem; }
 .duel-tiles { position: relative; margin-top: auto; }
 .duel-tiles .choice-tiles { gap: 8px; }
 .duel-tiles .choice-tile, .duel-tiles .choice-slot-empty { min-height: 64px; font-size: 1.9rem; }
@@ -529,19 +531,26 @@ button.stage-node { cursor: pointer; }
 .home-counters { gap: 6px; }
 .home-counters .star-counter { font-size: 1rem; padding: 2px 8px; }
 
+/* A story needs the room at every phone height: the character stands small beside its bubble. */
+.stage:has(.story-card) .stage-pet { flex-direction: row; }
+.stage:has(.story-card) .stage-pet .character { width: 52px; height: 52px; }
+.story-card .story-object { width: 20px; height: 20px; }
+.story-card .story-group { max-width: 112px; }
+.story-card .story-text { font-size: 1.1rem; line-height: 1.4; }
+
 /* Short phones (about 640px high): a smaller character, tiles and pictures, so nothing is cut off. */
 @media (max-height: 700px) {
     .home-hero .character { max-height: 21vh; width: auto; }
     .stage-pet { flex-direction: row; }
     .stage-pet .character { width: 52px; height: 52px; }
-    .story-text { font-size: 1.1rem; line-height: 1.4; }
     .number-pad { gap: 6px; }
     .pad-key { min-height: 44px; }
-    .stage { gap: 8px; }
+    .stage { gap: 6px; }
+    .puzzle-card, .story-card { gap: 3px; }
+    .puzzle-prompt { font-size: .95rem; padding: 0 10px; }
+    .story-answer { font-size: 1.9rem; }
     .free-practice { gap: 6px; }
     .free-practice .game-title { font-size: 1.9rem; margin: 0; }
     .free-practice .section-box { padding: 8px; }
     .stage .choice-tile, .stage .choice-slot-empty { min-height: 64px; }
-    .story-object { width: 20px; height: 20px; }
-    .story-group { max-width: 112px; }
 }
