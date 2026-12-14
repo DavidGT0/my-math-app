@@ -26,8 +26,13 @@ export default function Closet({ profile, onBuy, onWear, onBack }) {
         }
     };
 
+    const stateOf = (item) => {
+        if (isUnlocked(closet, journey, item.id)) return look.worn[item.slot] === item.id ? C.stateWorn : C.stateOwned;
+        return item.world ? C.stateLocked : C.statePrice.replace('{price}', item.price);
+    };
+
     const badge = (item) => {
-        if (isUnlocked(closet, journey, item.id)) return closet.worn[item.slot] === item.id ? '👕' : '✓';
+        if (isUnlocked(closet, journey, item.id)) return look.worn[item.slot] === item.id ? '👕' : '✓';
         return item.world ? '🔒' : `⭐ ${item.price}`;
     };
 
@@ -36,7 +41,7 @@ export default function Closet({ profile, onBuy, onWear, onBack }) {
             <div className="journey-top">
                 <button type="button" className="sticker-btn small" aria-label={J.backAria} onClick={onBack}>→</button>
                 <h1 className="screen-title">{C.title}</h1>
-                <span className="star-counter" aria-label={J.starsAria}>⭐ {stars.balance}</span>
+                <span className="star-counter" role="img" aria-label={J.starsAria.replace('{n}', stars.balance)}>⭐ {stars.balance}</span>
             </div>
             <div className="closet-hero">
                 <Character id={profile.character} size={150} {...look} />
@@ -50,8 +55,8 @@ export default function Closet({ profile, onBuy, onWear, onBack }) {
                             <button
                                 type="button"
                                 key={item.id}
-                                className={`item-tile ${closet.worn[item.slot] === item.id ? 'worn' : ''}`}
-                                aria-label={C.itemLabels[item.id]}
+                                className={`item-tile ${look.worn[item.slot] === item.id ? 'worn' : ''}`}
+                                aria-label={`${C.itemLabels[item.id]}, ${stateOf(item)}`}
                                 onClick={() => tap(item)}
                             >
                                 <ItemIcon id={item.id} size={44} />

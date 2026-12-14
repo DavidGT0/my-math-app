@@ -15,7 +15,7 @@ export default function WorldPicker({ profile, onPick, onBack }) {
                     <span className="world-name">{J.worlds[id]}</span>
                     <span className="world-info">
                         <span>⭐ {worldStars(journey, id)}</span>
-                        <span>{J.stagesDone.replace('{done}', Math.min(journey[id].length, STAGES_PER_WORLD))}</span>
+                        <span>{J.stagesDone.replace('{done}', Math.min(journey[id].length, STAGES_PER_WORLD)).replace('{total}', STAGES_PER_WORLD)}</span>
                         {isWorldComplete(journey, id) && <span>{J.worldDoneBadge}</span>}
                     </span>
                 </button>

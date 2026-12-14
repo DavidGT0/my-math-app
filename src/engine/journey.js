@@ -26,7 +26,8 @@ export function normalizeJourney(raw) {
 }
 
 export function stageStatus(journey, worldId, index) {
-  const done = journey[worldId]?.length ?? 0;
+  if (!WORLD_IDS.includes(worldId) || !Number.isInteger(index)) return 'locked';
+  const done = journey[worldId].length;
   if (index >= 0 && index < done) return 'done';
   if (index === done && index < STAGES_PER_WORLD) return 'current';
   return 'locked';
@@ -46,9 +47,9 @@ export function chestsAfter(index) {
 }
 
 export function completeStage(journey, worldId, index, stars) {
-  const status = WORLD_IDS.includes(worldId) ? stageStatus(journey, worldId, index) : 'locked';
+  const status = stageStatus(journey, worldId, index);
   if (status === 'locked') return { journey, gained: 0, chestBonus: 0, worldComplete: false };
-  const earned = Math.min(3, Math.max(1, stars));
+  const earned = Number.isFinite(stars) ? Math.min(3, Math.max(1, Math.round(stars))) : 1;
   const path = [...journey[worldId]];
   if (status === 'current') {
     path.push(earned);

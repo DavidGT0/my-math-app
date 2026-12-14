@@ -4,7 +4,7 @@ import { Capacitor } from '@capacitor/core';
 import { closeTopDialog } from './components/backHandlers';
 import { getStore, loadState, saveState } from './engine/storage';
 import { addProfile, updateProfile, deleteProfile, getProfile, recordFreePracticeRound, recordStage, buyItem, toggleWear, recordDuelWin } from './engine/state';
-import { initialScreen, backTarget, leaveStage } from './engine/navigation';
+import { initialScreen, backTarget, leaveStage, resolveScreen } from './engine/navigation';
 import ProfilePicker from './screens/ProfilePicker';
 import ProfileForm from './screens/ProfileForm';
 import Home from './screens/Home';
@@ -28,14 +28,10 @@ function App() {
     const [duelVisit, setDuelVisit] = useState(0);
     const profileCount = state.profiles.length;
 
-    // A screen pointing at a player that no longer exists falls back to the start.
-    const pointsAtProfile = requestedScreen.profileId != null;
-    const requestedProfile = pointsAtProfile ? getProfile(state, requestedScreen.profileId) : undefined;
-    const opponent = requestedScreen.name === 'duel' ? getProfile(state, requestedScreen.opponentId) : undefined;
-    let screen = pointsAtProfile && !requestedProfile ? initialScreen(profileCount) : requestedScreen;
-    // A duel whose second player is gone goes back to the first player's home.
-    if (screen.name === 'duel' && !opponent) screen = { name: 'home', profileId: screen.profileId };
-    const profile = requestedProfile;
+    // A screen that cannot be shown (a player who is gone, a locked stage...) falls back to one that can.
+    const screen = resolveScreen(requestedScreen, state);
+    const profile = screen.profileId != null ? getProfile(state, screen.profileId) : undefined;
+    const opponent = screen.name === 'duel' ? getProfile(state, screen.opponentId) : undefined;
 
     useEffect(() => saveState(store, state), [store, state]);
 

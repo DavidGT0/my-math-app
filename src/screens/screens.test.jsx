@@ -267,3 +267,44 @@ test('long duel exercises get a smaller size, like in a stage', async () => {
   }
   expect(longOnes).toBeGreaterThan(0);
 });
+
+test('the path reads out each stage and its stars; chests are only decoration', async () => {
+  const { default: WorldPath } = await import('./WorldPath');
+  const html = renderToStaticMarkup(<WorldPath profile={journeyProfile([3, 2])} worldId="forest" onPlay={noop} onBack={noop} />);
+  expect(html).toContain('aria-label="שלב 1, ⭐ 3"');
+  expect(html).toContain('aria-label="שלב 3"');
+  expect(html).toMatch(/<div[^>]*role="img"[^>]*aria-label="שלב 4, נעול"/);
+  expect(html.match(/<div[^>]*aria-hidden="true"[^>]*class="chest/g)).toHaveLength(6);
+  expect(html).toMatch(/<span[^>]*class="star-counter"[^>]*role="img"[^>]*aria-label="כוכבים: 5"/);
+});
+
+test('home counters are read out with their numbers', () => {
+  const p = { ...profile('a', 'א'), stars: { balance: 12, total: 20 }, trophies: 2 };
+  const html = renderToStaticMarkup(<Home profile={p} onJourney={noop} onFreePractice={noop} onSwitchPlayer={noop} />);
+  expect(html).toMatch(/role="img"[^>]*aria-label="כוכבים: 12"/);
+  expect(html).toMatch(/role="img"[^>]*aria-label="גביעים: 2"/);
+});
+
+test('world picker and chest copy use the real numbers', async () => {
+  const { JOURNEY_COPY } = await import('../copy');
+  expect(JOURNEY_COPY.stagesDone).not.toContain('30');
+  expect(JOURNEY_COPY.chest).not.toContain('5');
+});
+
+test('closet tiles say what state each item is in', async () => {
+  const { default: Closet } = await import('./Closet');
+  const p = { ...profile('a', 'א'), stars: { balance: 12, total: 40 }, closet: { owned: ['cap', 'flower'], worn: { head: 'cap', face: null, neck: null } } };
+  const html = renderToStaticMarkup(<Closet profile={p} onBuy={noop} onWear={noop} onBack={noop} />);
+  expect(html).toContain('aria-label="כובע מצחייה, עלינו עכשיו"');
+  expect(html).toContain('aria-label="פרח, שלנו"');
+  expect(html).toContain('aria-label="כתר, 60 ⭐"');
+  expect(html).toContain('aria-label="זר עלים, נעול"');
+});
+
+test('a special item that is not unlocked never shows as worn', async () => {
+  const { default: Closet } = await import('./Closet');
+  const p = { ...profile('a', 'א'), closet: { owned: [], worn: { head: 'leafCrown', face: null, neck: null } } };
+  const html = renderToStaticMarkup(<Closet profile={p} onBuy={noop} onWear={noop} onBack={noop} />);
+  const tile = html.match(/<button[^>]*class="item-tile[^"]*"[^>]*aria-label="זר עלים[^"]*"/)[0];
+  expect(tile).not.toContain('worn');
+});

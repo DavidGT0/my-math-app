@@ -39,7 +39,7 @@ export default function WorldPath({ profile, worldId, hopFrom, onPlay, onBack })
             <div className="journey-top">
                 <button type="button" className="sticker-btn small" aria-label={J.backAria} onClick={onBack}>→</button>
                 <h1 className="screen-title">{J.worlds[worldId]}</h1>
-                <span className="star-counter" aria-label={J.starsAria}>⭐ {worldStars(journey, worldId)}</span>
+                <span className="star-counter" role="img" aria-label={J.starsAria.replace('{n}', worldStars(journey, worldId))}>⭐ {worldStars(journey, worldId)}</span>
             </div>
             <div className="path-scroll">
                 <div className="path-area" style={{ height: AREA_HEIGHT }}>
@@ -51,9 +51,10 @@ export default function WorldPath({ profile, worldId, hopFrom, onPlay, onBack })
                         const status = stageStatus(journey, worldId, i);
                         const style = { bottom: bottomOf(i), left: `${leftOf(i)}%` };
                         const ref = i === focusIndex ? focusRef : undefined;
-                        const chest = chestsAfter(i) && i < STAGES_PER_WORLD && (
+                        const chest = chestsAfter(i) && (
                             <div
                                 key={`chest-${i}`}
+                                aria-hidden="true"
                                 className={`chest ${status === 'done' ? 'open' : 'closed'}`}
                                 style={{ bottom: bottomOf(i) + STEP / 2, left: `${(leftOf(i) + leftOf(i + 1)) / 2}%` }}
                             >
@@ -62,12 +63,22 @@ export default function WorldPath({ profile, worldId, hopFrom, onPlay, onBack })
                         );
                         if (status === 'locked') {
                             return [
-                                <div key={i} ref={ref} className="stage-node locked" style={style}>🔒</div>,
+                                <div key={i} ref={ref} className="stage-node locked" style={style} role="img" aria-label={J.stageLockedAria.replace('{n}', i + 1)}>🔒</div>,
                                 chest,
                             ];
                         }
                         return [
-                            <button type="button" key={i} ref={ref} className={`stage-node ${status}`} style={style} onClick={() => onPlay(i)}>
+                            <button
+                                type="button"
+                                key={i}
+                                ref={ref}
+                                className={`stage-node ${status}`}
+                                style={style}
+                                aria-label={status === 'done'
+                                    ? J.stageDoneAria.replace('{n}', i + 1).replace('{stars}', path[i])
+                                    : J.stageAria.replace('{n}', i + 1)}
+                                onClick={() => onPlay(i)}
+                            >
                                 {i + 1}
                                 {status === 'done' && <span className="node-stars">{'⭐'.repeat(path[i])}</span>}
                             </button>,

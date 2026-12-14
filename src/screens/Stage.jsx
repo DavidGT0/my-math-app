@@ -122,7 +122,7 @@ export default function Stage({ profile, place, onComplete, onExit }) {
                 <Character id={profile.character} size={140} {...lookOf(profile)} />
                 <h1 className="screen-title">{T.doneTitle}</h1>
                 {reward?.gained > 0 && <div className="reward-line">{J.gained.replace('{n}', reward.gained)}</div>}
-                {reward?.chestBonus > 0 && <div className="reward-line chest-line">{J.chest}</div>}
+                {reward?.chestBonus > 0 && <div className="reward-line chest-line">{J.chest.replace('{n}', reward.chestBonus)}</div>}
                 {reward?.worldComplete && <div className="reward-line">{J.worldDone}</div>}
                 {reward?.grew && <div className="reward-line">{C.grew}</div>}
                 {reward?.special && <div className="reward-line chest-line">{C.special}</div>}

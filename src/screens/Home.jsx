@@ -12,8 +12,10 @@ export default function Home({ profile, onJourney, onCloset, onFreePractice, onS
             <div className="home-top">
                 <button className="sticker-btn small" onClick={onSwitchPlayer}>{T.switchPlayer}</button>
                 <span className="home-counters">
-                    {trophies > 0 && <span className="star-counter trophy-counter" aria-label={D.trophiesAria}>🏆 {trophies}</span>}
-                    <span className="star-counter" aria-label={J.starsAria}>⭐ {profile.stars.balance}</span>
+                    {trophies > 0 && (
+                        <span className="star-counter trophy-counter" role="img" aria-label={D.trophiesAria.replace('{n}', trophies)}>🏆 {trophies}</span>
+                    )}
+                    <span className="star-counter" role="img" aria-label={J.starsAria.replace('{n}', profile.stars.balance)}>⭐ {profile.stars.balance}</span>
                 </span>
             </div>
             <div className="home-hero">

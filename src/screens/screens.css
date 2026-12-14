@@ -299,7 +299,6 @@
 .stage-summary { align-items: center; justify-content: center; gap: 16px; text-align: center; }
 .summary-stars { display: flex; gap: 8px; font-size: 3.5rem; }
 .summary-stars .faded { opacity: .25; }
-.stage-btn { background: #ffe66d; }
 .stage-pet { flex: 1; flex-direction: column-reverse; justify-content: center; }
 .summary-continue { align-self: stretch; }
 .stage-card { white-space: nowrap; }

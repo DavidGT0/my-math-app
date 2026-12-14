@@ -90,3 +90,13 @@ test('completeStage does not mutate its input', () => {
   expect(() => completeStage(j, 'forest', 1, 3)).not.toThrow();
   expect(() => completeStage(j, 'forest', 0, 3)).not.toThrow();
 });
+
+test('broken numbers never get into the saved stars', () => {
+  const j = createJourney();
+  expect(completeStage(j, 'forest', 0, Number.NaN).journey.forest).toEqual([1]);
+  expect(completeStage(j, 'forest', 0, 2.6).journey.forest).toEqual([3]);
+  expect(completeStage(j, 'forest', 0.5, 3).journey).toBe(j);
+  expect(completeStage(j, 'forest', Number.NaN, 3).journey).toBe(j);
+  expect(stageStatus(j, 'forest', 0.5)).toBe('locked');
+  expect(stageStatus(j, 'moon', 0)).toBe('locked');
+});
