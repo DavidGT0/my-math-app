@@ -444,3 +444,47 @@ button.stage-node { cursor: pointer; }
 .story-plus { font-size: 1.6rem; font-weight: bold; }
 .story-object.faded { opacity: .45; }
 .story-answer { font-size: 2.2rem; font-weight: bold; }
+
+/* Duel: two halves, the top one turned around for the player sitting opposite. */
+.home-counters { display: flex; gap: 8px; }
+.trophy-counter { background: #ffd8a8; }
+.duel-btn { background: #ff9f68; }
+.duel-rule { text-align: center; font-size: 1.1rem; margin: 0; }
+.screen.duel { gap: 4px; overflow: hidden; padding: 0; }
+.duel-half {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.duel-half.top { transform: rotate(180deg); }
+.duel-head { display: flex; align-items: center; gap: 6px; }
+.duel-name { font-weight: bold; font-size: 1.1rem; max-width: 7em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.duel-score { display: flex; gap: 3px; margin-inline-start: auto; direction: ltr; }
+.duel-dot { width: 11px; height: 11px; border-radius: 50%; border: 2px solid #2f2f2f; box-sizing: border-box; }
+.duel-dot.filled { background: #ffe66d; }
+.duel-card { font-size: 2.2rem; margin: 0; padding: 4px 8px; white-space: nowrap; }
+.duel-tiles { position: relative; margin-top: auto; }
+.duel-tiles .choice-tiles { gap: 8px; }
+.duel-tiles .choice-tile, .duel-tiles .choice-slot-empty { min-height: 64px; font-size: 1.9rem; }
+.duel-tiles .choice-tile { touch-action: manipulation; }
+.duel-wait {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.6rem;
+    font-weight: bold;
+    background: rgba(255, 255, 255, .75);
+    border-radius: 18px;
+}
+.duel-middle { display: flex; justify-content: center; border-top: 3px dashed #2f2f2f; padding-top: 4px; }
+.duel-middle .sticker-btn { margin-top: -22px; }
+.duel-result { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; }
+.duel-trophy { font-size: 1.5rem; font-weight: bold; }
+.duel-result-buttons { display: flex; gap: 10px; }
+.home-single { display: flex; flex-direction: column; }
+.home-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.home-row .sticker-btn { padding-inline: 6px; white-space: nowrap; }

@@ -7,7 +7,8 @@ import { ITEMS, createCloset, normalizeCloset, isUnlocked, itemById, growthOf } 
  * @typedef {{ id: string, name: string, grade: number, character: string,
  *             createdAt: number, freePracticeBest: number, brain: import('./brain').Brain,
  *             journey: import('./journey').Journey, stars: { balance: number, total: number },
- *             closet: { owned: string[], worn: Record<'head'|'face'|'neck', string|null> } }} Profile
+ *             closet: { owned: string[], worn: Record<'head'|'face'|'neck', string|null> },
+ *             trophies: number }} Profile
  * @typedef {{ version: 1, profiles: Profile[], pendingLegacyBest: number|null }} AppState
  */
 
@@ -43,6 +44,7 @@ function normalizeProfile(p) {
     journey: normalizeJourney(p.journey),
     stars: normalizeStars(p.stars),
     closet: normalizeCloset(p.closet),
+    trophies: isNonNegInt(p.trophies) ? p.trophies : 0,
   };
 }
 
@@ -99,6 +101,7 @@ export function addProfile(state, input, makeId = defaultMakeId, now = Date.now)
     journey: createJourney(),
     stars: { balance: 0, total: 0 },
     closet: createCloset(),
+    trophies: 0,
   };
   return {
     ok: true,
@@ -197,4 +200,10 @@ export function toggleWear(state, id, itemId) {
     ...p,
     closet: { ...p.closet, worn: { ...p.closet.worn, [item.slot]: wearing ? null : itemId } },
   }));
+}
+
+/** A duel win: one more trophy for the winner. No stars, and the brain stays as it is. */
+export function recordDuelWin(state, id) {
+  if (!getProfile(state, id)) return state;
+  return withProfile(state, id, (p) => ({ ...p, trophies: p.trophies + 1 }));
 }

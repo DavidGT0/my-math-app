@@ -51,3 +51,7 @@ test('story templates: the right number per operation, each with its placeholder
   }
   for (const o of STORY_OBJECTS) expect(copy.PUZZLE_COPY.objects[o]).toBeTruthy();
 });
+
+test('the duel winner line names the winner', () => {
+  expect(copy.DUEL_COPY.trophyFor).toContain('{name}');
+});

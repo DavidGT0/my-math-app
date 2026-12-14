@@ -37,3 +37,8 @@ test('back through the journey: stage → path → worlds → home', () => {
 test('back from the closet goes home', () => {
   expect(backTarget({ name: 'closet', profileId: 'a' }, 1)).toEqual({ name: 'home', profileId: 'a' });
 });
+
+test('back from the duel or its setup goes to the home of the player who opened it', () => {
+  expect(backTarget({ name: 'duel-setup', profileId: 'a' }, 2)).toEqual({ name: 'home', profileId: 'a' });
+  expect(backTarget({ name: 'duel', profileId: 'a', opponentId: 'b' }, 2)).toEqual({ name: 'home', profileId: 'a' });
+});

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { getStore, loadState, saveState } from './engine/storage';
-import { addProfile, updateProfile, deleteProfile, getProfile, recordFreePracticeRound, recordStage, buyItem, toggleWear } from './engine/state';
+import { addProfile, updateProfile, deleteProfile, getProfile, recordFreePracticeRound, recordStage, buyItem, toggleWear, recordDuelWin } from './engine/state';
 import { initialScreen, backTarget } from './engine/navigation';
 import ProfilePicker from './screens/ProfilePicker';
 import ProfileForm from './screens/ProfileForm';
@@ -12,6 +12,8 @@ import Stage from './screens/Stage';
 import WorldPicker from './screens/WorldPicker';
 import WorldPath from './screens/WorldPath';
 import Closet from './screens/Closet';
+import DuelSetup from './screens/DuelSetup';
+import Duel from './screens/Duel';
 import './App.css';
 import './screens/screens.css';
 
@@ -21,12 +23,17 @@ function App() {
     const [requestedScreen, setScreen] = useState(() => initialScreen(state.profiles.length));
     // Bumped every time a stage opens, so each visit plans a fresh stage.
     const [stageVisit, setStageVisit] = useState(0);
+    // Bumped for every new duel round, so "again" starts a fresh race.
+    const [duelVisit, setDuelVisit] = useState(0);
     const profileCount = state.profiles.length;
 
     // A screen pointing at a player that no longer exists falls back to the start.
     const pointsAtProfile = requestedScreen.profileId != null;
     const requestedProfile = pointsAtProfile ? getProfile(state, requestedScreen.profileId) : undefined;
-    const screen = pointsAtProfile && !requestedProfile ? initialScreen(profileCount) : requestedScreen;
+    const opponent = requestedScreen.name === 'duel' ? getProfile(state, requestedScreen.opponentId) : undefined;
+    let screen = pointsAtProfile && !requestedProfile ? initialScreen(profileCount) : requestedScreen;
+    // A duel whose second player is gone goes back to the first player's home.
+    if (screen.name === 'duel' && !opponent) screen = { name: 'home', profileId: screen.profileId };
     const profile = requestedProfile;
 
     useEffect(() => saveState(store, state), [store, state]);
@@ -87,6 +94,8 @@ function App() {
                     onSwitchPlayer={() => setScreen({ name: 'picker' })}
                     onJourney={() => setScreen({ name: 'worlds', profileId: profile.id })}
                     onCloset={() => setScreen({ name: 'closet', profileId: profile.id })}
+                    canDuel={profileCount >= 2}
+                    onDuel={() => setScreen({ name: 'duel-setup', profileId: profile.id })}
                 />
             );
             break;
@@ -152,6 +161,29 @@ function App() {
             );
             break;
         }
+        case 'duel-setup':
+            content = (
+                <DuelSetup
+                    others={state.profiles.filter((p) => p.id !== profile.id)}
+                    onPick={(opponentId) => {
+                        setDuelVisit((v) => v + 1);
+                        setScreen({ name: 'duel', profileId: profile.id, opponentId });
+                    }}
+                    onBack={() => setScreen({ name: 'home', profileId: profile.id })}
+                />
+            );
+            break;
+        case 'duel':
+            content = (
+                <Duel
+                    key={duelVisit}
+                    players={[profile, opponent]}
+                    onWin={(index) => setState((s) => recordDuelWin(s, [profile.id, opponent.id][index]))}
+                    onAgain={() => setDuelVisit((v) => v + 1)}
+                    onExit={() => setScreen({ name: 'home', profileId: profile.id })}
+                />
+            );
+            break;
         default:
             content = null;
     }
