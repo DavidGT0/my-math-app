@@ -112,3 +112,14 @@ test('long exercises get a smaller size class', () => {
   expect(exerciseSize(q(8991, '+', 1009, 10000))).toBe('xlong');
   expect(exerciseSize(q(7, '+', 8, 15), 5)).toBe('long');
 });
+
+test('puzzle rows get a size class too', async () => {
+  const { questionSize } = await import('./stage');
+  expect(questionSize({ kind: 'exercise', a: 7, b: 8, answer: 15 })).toBe('');
+  expect(questionSize({ kind: 'missing', hide: 'a', a: 7, b: 5, result: 12, answer: 7 })).toBe('');
+  expect(questionSize({ kind: 'missing', hide: 'b', a: 8991, b: 1009, result: 10000, answer: 1009 })).toBe('xlong');
+  expect(questionSize({ kind: 'sequence', terms: [3, 6, 9, 12], answer: 15 })).toBe('');
+  expect(questionSize({ kind: 'sequence', terms: [250, 500, 750, 1000], answer: 1250 })).toBe('xlong');
+  expect(questionSize({ kind: 'sequence', terms: [100, 200, 300, 400], answer: 500 })).toBe('long');
+  expect(questionSize({ kind: 'story', a: 3, b: 4, answer: 7 })).toBe('');
+});

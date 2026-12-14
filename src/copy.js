@@ -100,3 +100,36 @@ export const CLOSET_COPY = {
         starGlasses: 'משקפי כוכבים',
     },
 };
+
+// Stories are told about the player's character in the third person (spec section 2).
+// {to} = "ל" + the character's name, {the} = "ה" + the name. All four names are masculine nouns.
+export const PUZZLE_COPY = {
+    prompts: { missing: 'איזה מספר חסר?', sequence: 'מה המספר הבא?', story: 'סיפור קטן 📖' },
+    objects: { fish: 'דגים', apple: 'תפוחים', ball: 'כדורים', star: 'כוכבים', cookie: 'עוגיות', flower: 'פרחים' },
+    stories: {
+        '+': [
+            '{to} היו {a} {things}, וקיבל עוד {b}. כמה {things} יש לו עכשיו?',
+            '{the} מצא {a} {things} בבוקר ועוד {b} בערב. כמה {things} מצא בסך הכול?',
+            '{to} היו {a} {things} בסל. חבר הביא לו עוד {b}. כמה {things} יש בסל?',
+            '{the} אסף {a} {things}, ואחר כך אסף עוד {b}. כמה {things} אסף?',
+            'על השולחן של {the} היו {a} {things}, והוא הוסיף עוד {b}. כמה {things} יש על השולחן?',
+        ],
+        '-': [
+            '{to} היו {a} {things}. הוא נתן {b} לחבר. כמה {things} נשארו לו?',
+            '{to} היו {a} {things}. {b} {things} נפלו ואבדו. כמה {things} נשארו?',
+            '{the} אסף {a} {things} ונתן {b} לחברים. כמה {things} נשארו לו?',
+            'בקופסה של {the} היו {a} {things}. הוא הוציא {b}. כמה {things} נשארו בקופסה?',
+            '{the} ראה {a} {things} בגינה. {b} {things} נלקחו. כמה {things} נשארו בגינה?',
+        ],
+        '×': [
+            '{to} יש {a} קופסאות, ובכל קופסה {b} {things}. כמה {things} יש לו בסך הכול?',
+            '{the} סידר {a} שורות, ובכל שורה {b} {things}. כמה {things} סידר?',
+            '{the} קיבל {b} {things} בכל יום, במשך {a} ימים. כמה {things} קיבל?',
+        ],
+        '÷': [
+            '{the} חילק {a} {things} שווה בשווה ל-{b} חברים. כמה {things} קיבל כל חבר?',
+            '{the} סידר {a} {things} בשווה ב-{b} קופסאות. כמה {things} יש בכל קופסה?',
+            '{the} רוצה לשים {a} {things} ב-{b} שורות שוות. כמה {things} יהיו בכל שורה?',
+        ],
+    },
+};

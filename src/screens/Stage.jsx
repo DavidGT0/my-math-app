@@ -2,9 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Character from '../art/Character';
 import { lookOf } from '../engine/closet';
 import ChoiceTiles from '../components/ChoiceTiles';
+import PuzzleCard from './PuzzleCard';
 import NumberPad from '../components/NumberPad';
 import { planStage, STAGE_SIZE } from '../engine/brain';
-import { startStage, stageAnswer, currentQuestion, isStageDone, stageResults, exerciseSize } from '../engine/stage';
+import { startStage, stageAnswer, currentQuestion, isStageDone, stageResults, questionSize } from '../engine/stage';
 import { applyKey, handlePhysicalKey } from '../engine/numberPad';
 import { stageReward } from '../engine/state';
 import { STAGE_COPY as T, JOURNEY_COPY as J, CLOSET_COPY as C } from '../copy';
@@ -111,9 +112,17 @@ export default function Stage({ profile, place, onComplete, onExit }) {
                 </div>
             </div>
 
-            <div key={feedback.id} className={`exercise-display stage-card ${exerciseSize(question, typed.length)} ${cardMotion}`} dir="ltr">
-                {question.a} {question.op} {question.b} = <span className="answer-slot">{slot}</span>
-            </div>
+            {question.kind && question.kind !== 'exercise'
+                ? (
+                    <div key={feedback.id} className={`puzzle-wrap ${cardMotion}`}>
+                        <PuzzleCard question={question} slot={slot} sizeClass={questionSize(question, typed.length)} characterId={profile.character} />
+                    </div>
+                )
+                : (
+                    <div key={feedback.id} className={`exercise-display stage-card ${questionSize(question, typed.length)} ${cardMotion}`} dir="ltr">
+                        {question.a} {question.op} {question.b} = <span className="answer-slot">{slot}</span>
+                    </div>
+                )}
 
             <div className="pet stage-pet">
                 <Character id={profile.character} size={110} {...lookOf(profile)} />
