@@ -125,7 +125,10 @@ export default function Stage({ profile, place, onComplete, onExit }) {
                 )}
 
             <div className="pet stage-pet">
-                <Character id={profile.character} size={110} {...lookOf(profile)} />
+                {/* Keyed by the feedback, so the character jumps again on every right answer. */}
+                <span key={feedback.id} className={`pet-body${feedback.type === 'success' ? ' cheer' : ''}`}>
+                    <Character id={profile.character} size={110} {...lookOf(profile)} />
+                </span>
                 <span className={`bubble ${feedback.type}`}>{feedback.text}</span>
             </div>
 

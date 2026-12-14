@@ -379,6 +379,12 @@ button.stage-node { cursor: pointer; }
 .chest.closed { filter: drop-shadow(2px 2px 0 #2f2f2f); }
 .path-hero { transform: translate(-50%, 0); z-index: 3; animation: hop 1.2s ease-in-out infinite; pointer-events: none; }
 .path-hero .character { filter: drop-shadow(3px 3px 0 #2f2f2f); }
+/* Right after a stage: the character hops from the stage it finished to the new one. */
+.path-hero.arriving { animation: arrive 900ms ease-in-out both, hop 1.2s ease-in-out 900ms infinite; }
+@keyframes arrive {
+    from { bottom: var(--from-bottom); left: var(--from-left); }
+    40% { transform: translate(-50%, -26px); }
+}
 @keyframes hop {
     0%, 100% { transform: translate(-50%, 0); }
     50% { transform: translate(-50%, -8px); }
@@ -450,7 +456,7 @@ button.stage-node { cursor: pointer; }
 .trophy-counter { background: #ffd8a8; }
 .duel-btn { background: #ff9f68; }
 .duel-rule { text-align: center; font-size: 1.1rem; margin: 0; }
-.screen.duel { gap: 4px; overflow: hidden; padding: 0; }
+.screen.duel { gap: 4px; overflow: hidden; padding: 6px 8px 8px 6px; }
 .duel-half {
     flex: 1;
     min-height: 0;
@@ -465,6 +471,8 @@ button.stage-node { cursor: pointer; }
 .duel-dot { width: 11px; height: 11px; border-radius: 50%; border: 2px solid #2f2f2f; box-sizing: border-box; }
 .duel-dot.filled { background: #ffe66d; }
 .duel-card { font-size: 2.2rem; margin: 0; padding: 4px 8px; white-space: nowrap; }
+.duel-card.long { font-size: 1.7rem; }
+.duel-card.xlong { font-size: 1.35rem; }
 .duel-tiles { position: relative; margin-top: auto; }
 .duel-tiles .choice-tiles { gap: 8px; }
 .duel-tiles .choice-tile, .duel-tiles .choice-slot-empty { min-height: 64px; font-size: 1.9rem; }
@@ -488,3 +496,61 @@ button.stage-node { cursor: pointer; }
 .home-single { display: flex; flex-direction: column; }
 .home-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
 .home-row .sticker-btn { padding-inline: 6px; white-space: nowrap; }
+
+/* Celebrations. Every animation ends in the element's normal state. */
+.pet-body { display: inline-flex; }
+.cheer { animation: cheer 500ms ease-out; }
+@keyframes cheer {
+    0%, 100% { transform: translateY(0) scale(1); }
+    35% { transform: translateY(-18px) scale(1.06); }
+    65% { transform: translateY(0) scale(.97); }
+}
+.summary-stars .star:not(.faded) { animation: star-in 450ms ease-out both; }
+.summary-stars .star:nth-child(2) { animation-delay: 150ms; }
+.summary-stars .star:nth-child(3) { animation-delay: 300ms; }
+@keyframes star-in {
+    0% { transform: scale(0) rotate(-30deg); opacity: 0; }
+    70% { transform: scale(1.25) rotate(8deg); opacity: 1; }
+    100% { transform: scale(1) rotate(0); opacity: 1; }
+}
+.duel-dot.filled { animation: pop 300ms; }
+.duel-result { animation: star-in 450ms ease-out both; }
+
+/* For anyone who asked the system for less motion: nothing moves, everything is in place. */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+/* Every 360px-wide phone: the duel label fits its half of the row, and nothing on Home is squashed. */
+.home > * { flex-shrink: 0; }
+.home-top .sticker-btn { white-space: nowrap; }
+.home-row .sticker-btn { font-size: 1.4rem; }
+.home-counters { gap: 6px; }
+.home-counters .star-counter { font-size: 1rem; padding: 2px 8px; }
+
+/* A story needs the room at every phone height: the character stands small beside its bubble. */
+.stage:has(.story-card) .stage-pet { flex-direction: row; }
+.stage:has(.story-card) .stage-pet .character { width: 52px; height: 52px; }
+.story-card .story-object { width: 20px; height: 20px; }
+.story-card .story-group { max-width: 112px; }
+.story-card .story-text { font-size: 1.1rem; line-height: 1.4; }
+
+/* Short phones (about 640px high): a smaller character, tiles and pictures, so nothing is cut off. */
+@media (max-height: 700px) {
+    .home-hero .character { max-height: 21vh; width: auto; }
+    .stage-pet { flex-direction: row; }
+    .stage-pet .character { width: 52px; height: 52px; }
+    .number-pad { gap: 6px; }
+    .pad-key { min-height: 44px; }
+    .stage { gap: 6px; }
+    .puzzle-card, .story-card { gap: 3px; }
+    .puzzle-prompt { font-size: .95rem; padding: 0 10px; }
+    .story-answer { font-size: 1.9rem; }
+    .free-practice { gap: 6px; }
+    .free-practice .game-title { font-size: 1.9rem; margin: 0; }
+    .free-practice .section-box { padding: 8px; }
+    .stage .choice-tile, .stage .choice-slot-empty { min-height: 64px; }
+}

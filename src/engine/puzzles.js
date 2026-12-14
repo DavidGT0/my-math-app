@@ -56,7 +56,8 @@ function makeSequence(skill, rng) {
   const start = multiple ? step * int(rng, 1, Math.floor(max / step) - 4) : int(rng, 1, max - 4 * step);
   let values = Array.from({ length: 5 }, (_, k) => start + k * step);
   let signed = step;
-  if (rng() < 0.5) {
+  // Counting down comes later (spec 5.6.3): grade-1 sequences only go up.
+  if (SKILLS[skillIndex(skill)].grade >= 2 && rng() < 0.5) {
     values = values.reverse();
     signed = -step;
   }

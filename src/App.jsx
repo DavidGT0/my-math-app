@@ -3,7 +3,7 @@ import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { getStore, loadState, saveState } from './engine/storage';
 import { addProfile, updateProfile, deleteProfile, getProfile, recordFreePracticeRound, recordStage, buyItem, toggleWear, recordDuelWin } from './engine/state';
-import { initialScreen, backTarget } from './engine/navigation';
+import { initialScreen, backTarget, leaveStage } from './engine/navigation';
 import ProfilePicker from './screens/ProfilePicker';
 import ProfileForm from './screens/ProfileForm';
 import Home from './screens/Home';
@@ -137,9 +137,11 @@ function App() {
                 <WorldPath
                     profile={profile}
                     worldId={screen.worldId}
+                    hopFrom={screen.hopFrom}
                     onPlay={(index) => {
                         setStageVisit((v) => v + 1);
-                        setScreen({ name: 'stage', profileId: profile.id, worldId: screen.worldId, index });
+                        const firstTime = index === profile.journey[screen.worldId].length;
+                        setScreen({ name: 'stage', profileId: profile.id, worldId: screen.worldId, index, firstTime });
                     }}
                     onBack={() => setScreen({ name: 'worlds', profileId: profile.id })}
                 />
@@ -147,16 +149,18 @@ function App() {
             break;
         case 'stage': {
             const place = screen.worldId ? { worldId: screen.worldId, index: screen.index } : undefined;
-            const leave = backTarget(screen, profileCount);
             content = (
                 <Stage
                     key={stageVisit}
                     profile={profile}
                     place={place}
-                    onComplete={(summary) => setState((s) => recordStage(
-                        s, profile.id, summary.results, place && { ...place, stars: summary.stars },
-                    ))}
-                    onExit={() => setScreen(leave)}
+                    onComplete={(summary) => {
+                        setState((s) => recordStage(
+                            s, profile.id, summary.results, place && { ...place, stars: summary.stars },
+                        ));
+                        setScreen((s) => ({ ...s, completed: true }));
+                    }}
+                    onExit={() => setScreen(leaveStage(screen))}
                 />
             );
             break;

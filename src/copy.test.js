@@ -55,3 +55,9 @@ test('story templates: the right number per operation, each with its placeholder
 test('the duel winner line names the winner', () => {
   expect(copy.DUEL_COPY.trophyFor).toContain('{name}');
 });
+
+test('story places fit every object', () => {
+  Object.values(copy.PUZZLE_COPY.stories).flat().forEach((t) => {
+    expect(t).not.toMatch(/בגינה|בסל|בשווה ב-/);
+  });
+});

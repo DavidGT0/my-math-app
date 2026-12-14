@@ -4,6 +4,7 @@ import ChoiceTiles from '../components/ChoiceTiles';
 import DuelResult from './DuelResult';
 import { lookOf } from '../engine/closet';
 import { DUEL_TARGET, WRONG_HOLD_MS, createDuel, duelAnswer } from '../engine/duel';
+import { exerciseSize } from '../engine/stage';
 import { DUEL_COPY as D } from '../copy';
 
 // Read only when a tile is tapped.
@@ -65,7 +66,7 @@ export default function Duel({ players, onWin, onAgain, onExit }) {
                     <DuelResult winner={winner} ready={resultReady} onAgain={onAgain} onExit={onExit} />
                 ) : (
                     <>
-                        <div className="exercise-display duel-card" dir="ltr">
+                        <div className={`exercise-display duel-card ${exerciseSize(q)}`.trim()} dir="ltr">
                             {q.a} {q.op} {q.b} = <span className="answer-slot">?</span>
                         </div>
                         <div className="duel-tiles">

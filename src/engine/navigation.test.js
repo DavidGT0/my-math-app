@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest';
-import { initialScreen, backTarget } from './navigation';
+import { initialScreen, backTarget, leaveStage } from './navigation';
 
 test('initialScreen', () => {
   expect(initialScreen(0)).toEqual({ name: 'profile-form' });
@@ -41,4 +41,14 @@ test('back from the closet goes home', () => {
 test('back from the duel or its setup goes to the home of the player who opened it', () => {
   expect(backTarget({ name: 'duel-setup', profileId: 'a' }, 2)).toEqual({ name: 'home', profileId: 'a' });
   expect(backTarget({ name: 'duel', profileId: 'a', opponentId: 'b' }, 2)).toEqual({ name: 'home', profileId: 'a' });
+});
+
+test('leaving a finished stage tells the path where the character hops from', () => {
+  const stage = { name: 'stage', profileId: 'a', worldId: 'forest', index: 4, firstTime: true };
+  const world = { name: 'world', profileId: 'a', worldId: 'forest' };
+  expect(leaveStage({ ...stage, completed: true })).toEqual({ ...world, hopFrom: 4 });
+  expect(leaveStage(stage)).toEqual(world);
+  // finishing a replay never hops, even of the stage right before the current one
+  expect(leaveStage({ ...stage, firstTime: false, completed: true })).toEqual(world);
+  expect(leaveStage({ name: 'stage', profileId: 'a', completed: true })).toEqual({ name: 'home', profileId: 'a' });
 });
