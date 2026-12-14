@@ -96,7 +96,7 @@ export function generateForSkill(skillId, rng = Math.random) {
   return { skill: skillId, ...gen(rng) };
 }
 
-function shuffle(list, rng) {
+export function shuffle(list, rng) {
   const out = [...list];
   for (let i = out.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
