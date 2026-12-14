@@ -385,3 +385,32 @@ button.stage-node { cursor: pointer; }
 }
 .reward-line { font-size: 1.5rem; font-weight: bold; }
 .chest-line { background: #ffe66d; border: 3px solid #2f2f2f; border-radius: 16px; padding: 4px 14px; }
+
+/* Closet */
+.closet-btn { background: #4ecdc4; }
+.closet { gap: 10px; }
+.closet-hero { display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 150px; }
+.closet-hero .character { filter: drop-shadow(3px 3px 0 #2f2f2f); }
+.closet-section { display: flex; flex-direction: column; gap: 6px; }
+.closet-slot-title { margin: 0; font-size: 1.2rem; }
+.item-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.item-tile {
+    min-height: 72px;
+    border: 3px solid #2f2f2f;
+    border-radius: 16px;
+    box-shadow: 3px 3px 0 #2f2f2f;
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    font-family: inherit;
+    font-weight: bold;
+    color: #2f2f2f;
+    cursor: pointer;
+    padding: 4px;
+}
+.item-tile:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #2f2f2f; }
+.item-tile.worn { background: #ffe66d; }
+.item-badge { font-size: .95rem; white-space: nowrap; }

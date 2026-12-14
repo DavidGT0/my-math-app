@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { getStore, loadState, saveState } from './engine/storage';
-import { addProfile, updateProfile, deleteProfile, getProfile, recordFreePracticeRound, recordStage } from './engine/state';
+import { addProfile, updateProfile, deleteProfile, getProfile, recordFreePracticeRound, recordStage, buyItem, toggleWear } from './engine/state';
 import { initialScreen, backTarget } from './engine/navigation';
 import ProfilePicker from './screens/ProfilePicker';
 import ProfileForm from './screens/ProfileForm';
@@ -11,6 +11,7 @@ import FreePractice from './screens/FreePractice';
 import Stage from './screens/Stage';
 import WorldPicker from './screens/WorldPicker';
 import WorldPath from './screens/WorldPath';
+import Closet from './screens/Closet';
 import './App.css';
 import './screens/screens.css';
 
@@ -85,6 +86,7 @@ function App() {
                     onFreePractice={() => setScreen({ name: 'free-practice', profileId: profile.id })}
                     onSwitchPlayer={() => setScreen({ name: 'picker' })}
                     onJourney={() => setScreen({ name: 'worlds', profileId: profile.id })}
+                    onCloset={() => setScreen({ name: 'closet', profileId: profile.id })}
                 />
             );
             break;
@@ -94,6 +96,21 @@ function App() {
                     profile={profile}
                     onRoundEnd={(round) => setState((s) => recordFreePracticeRound(s, profile.id, round))}
                     onExit={() => setScreen({ name: 'home', profileId: profile.id })}
+                />
+            );
+            break;
+        case 'closet':
+            content = (
+                <Closet
+                    profile={profile}
+                    onBuy={(itemId) => {
+                        const res = buyItem(state, profile.id, itemId);
+                        if (!res.ok) return res.error;
+                        setState(res.state);
+                        return null;
+                    }}
+                    onWear={(itemId) => setState((s) => toggleWear(s, profile.id, itemId))}
+                    onBack={() => setScreen({ name: 'home', profileId: profile.id })}
                 />
             );
             break;

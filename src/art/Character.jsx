@@ -1,5 +1,7 @@
 // Sticker-style characters, drawn as inline SVG on a 100×100 canvas.
 import { CHARACTERS } from './characters';
+import { ItemDrawing } from './items';
+import { ANCHORS, GROWTH_ORIGIN, GROWTH_SCALE } from './itemGeometry';
 
 const INK = '#2f2f2f';
 const line = { stroke: INK, strokeWidth: 4, strokeLinejoin: 'round' };
@@ -76,9 +78,13 @@ const Owl = () => (
 
 const DRAWINGS = { cat: Cat, dino: Dino, robot: Robot, owl: Owl };
 
-export default function Character({ id, size = 96 }) {
+const SLOTS_IN_ORDER = ['neck', 'face', 'head'];
+
+export default function Character({ id, size = 96, growth = 'large', worn = {} }) {
     const meta = CHARACTERS.find((c) => c.id === id) ?? CHARACTERS[0];
     const Drawing = DRAWINGS[meta.id];
+    const anchors = ANCHORS[meta.id];
+    const scale = GROWTH_SCALE[growth] ?? 1;
     return (
         <svg
             viewBox="0 0 100 100"
@@ -88,7 +94,18 @@ export default function Character({ id, size = 96 }) {
             aria-label={meta.label}
             className="character"
         >
-            <Drawing />
+            <g transform={`translate(${GROWTH_ORIGIN[0]} ${GROWTH_ORIGIN[1]}) scale(${scale}) translate(${-GROWTH_ORIGIN[0]} ${-GROWTH_ORIGIN[1]})`}>
+                <Drawing />
+                {SLOTS_IN_ORDER.map((slot) => {
+                    if (!worn[slot]) return null;
+                    const [x, y, s] = anchors[slot];
+                    return (
+                        <g key={slot} transform={`translate(${x} ${y}) scale(${s})`}>
+                            <ItemDrawing id={worn[slot]} />
+                        </g>
+                    );
+                })}
+            </g>
         </svg>
     );
 }

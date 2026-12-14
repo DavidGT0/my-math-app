@@ -1,11 +1,13 @@
 // App state: players (profiles) and their saved data. Pure functions only.
 import { createBrain, adjustBrainForGrade, normalizeBrain, applyStageResults } from './brain';
 import { createJourney, normalizeJourney, completeStage } from './journey';
+import { ITEMS, createCloset, normalizeCloset, isUnlocked, itemById, growthOf } from './closet';
 
 /**
  * @typedef {{ id: string, name: string, grade: number, character: string,
  *             createdAt: number, freePracticeBest: number, brain: import('./brain').Brain,
- *             journey: import('./journey').Journey, stars: { balance: number, total: number } }} Profile
+ *             journey: import('./journey').Journey, stars: { balance: number, total: number },
+ *             closet: { owned: string[], worn: Record<'head'|'face'|'neck', string|null> } }} Profile
  * @typedef {{ version: 1, profiles: Profile[], pendingLegacyBest: number|null }} AppState
  */
 
@@ -40,6 +42,7 @@ function normalizeProfile(p) {
     brain: normalizeBrain(p.brain, grade),
     journey: normalizeJourney(p.journey),
     stars: normalizeStars(p.stars),
+    closet: normalizeCloset(p.closet),
   };
 }
 
@@ -95,6 +98,7 @@ export function addProfile(state, input, makeId = defaultMakeId, now = Date.now)
     brain: createBrain(check.value.grade),
     journey: createJourney(),
     stars: { balance: 0, total: 0 },
+    closet: createCloset(),
   };
   return {
     ok: true,
@@ -135,7 +139,10 @@ export function recordFreePracticeRound(state, id, { score, timed }) {
 /** The stars a finished stage at `place` ({ worldId, index, stars }) pays this profile. */
 export function stageReward(profile, place) {
   const { gained, chestBonus, worldComplete } = completeStage(profile.journey, place.worldId, place.index, place.stars);
-  return { gained, chestBonus, worldComplete };
+  const before = profile.stars.total;
+  const grew = growthOf(before + gained + chestBonus) !== growthOf(before);
+  const special = worldComplete ? ITEMS.find((i) => i.world === place.worldId)?.id ?? null : null;
+  return { gained, chestBonus, worldComplete, grew, special };
 }
 
 /**
@@ -155,4 +162,39 @@ export function recordStage(state, id, results, place) {
       return { ...next, journey, stars: { balance: p.stars.balance + paid, total: p.stars.total + paid } };
     }),
   };
+}
+
+const withProfile = (state, id, change) => ({
+  ...state,
+  profiles: state.profiles.map((p) => (p.id === id ? change(p) : p)),
+});
+
+/** Buys a shop item with the spendable balance (the all-time total stays) and wears it. */
+export function buyItem(state, id, itemId) {
+  const profile = getProfile(state, id);
+  const item = itemById(itemId);
+  if (!profile || !item) return { ok: false, error: 'unknown' };
+  if (item.world) return { ok: false, error: 'special' };
+  if (profile.closet.owned.includes(itemId)) return { ok: false, error: 'owned' };
+  if (profile.stars.balance < item.price) return { ok: false, error: 'not-enough-stars' };
+  return {
+    ok: true,
+    state: withProfile(state, id, (p) => ({
+      ...p,
+      stars: { ...p.stars, balance: p.stars.balance - item.price },
+      closet: { owned: [...p.closet.owned, itemId], worn: { ...p.closet.worn, [item.slot]: itemId } },
+    })),
+  };
+}
+
+/** Wears an unlocked item in its slot, or takes it off if it is already worn there. */
+export function toggleWear(state, id, itemId) {
+  const profile = getProfile(state, id);
+  const item = itemById(itemId);
+  if (!profile || !item || !isUnlocked(profile.closet, profile.journey, itemId)) return state;
+  const wearing = profile.closet.worn[item.slot] === itemId;
+  return withProfile(state, id, (p) => ({
+    ...p,
+    closet: { ...p.closet, worn: { ...p.closet.worn, [item.slot]: wearing ? null : itemId } },
+  }));
 }

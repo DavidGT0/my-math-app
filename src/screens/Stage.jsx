@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Character from '../art/Character';
+import { lookOf } from '../engine/closet';
 import ChoiceTiles from '../components/ChoiceTiles';
 import NumberPad from '../components/NumberPad';
 import { planStage, STAGE_SIZE } from '../engine/brain';
 import { startStage, stageAnswer, currentQuestion, isStageDone, stageResults, exerciseSize } from '../engine/stage';
 import { applyKey, handlePhysicalKey } from '../engine/numberPad';
 import { stageReward } from '../engine/state';
-import { STAGE_COPY as T, JOURNEY_COPY as J } from '../copy';
+import { STAGE_COPY as T, JOURNEY_COPY as J, CLOSET_COPY as C } from '../copy';
 
 const CORRECT_PAUSE_MS = 600;
 const REVEAL_PAUSE_MS = 1800;
@@ -83,11 +84,13 @@ export default function Stage({ profile, place, onComplete, onExit }) {
                 <div className="summary-stars">
                     {[1, 2, 3].map((n) => <span key={n} className={n <= stars ? 'star' : 'star faded'}>⭐</span>)}
                 </div>
-                <Character id={profile.character} size={140} />
+                <Character id={profile.character} size={140} {...lookOf(profile)} />
                 <h1 className="screen-title">{T.doneTitle}</h1>
                 {reward?.gained > 0 && <div className="reward-line">{J.gained.replace('{n}', reward.gained)}</div>}
                 {reward?.chestBonus > 0 && <div className="reward-line chest-line">{J.chest}</div>}
                 {reward?.worldComplete && <div className="reward-line">{J.worldDone}</div>}
+                {reward?.grew && <div className="reward-line">{C.grew}</div>}
+                {reward?.special && <div className="reward-line chest-line">{C.special}</div>}
                 <button type="button" className="sticker-btn primary big summary-continue" onClick={onExit}>{T.continue}</button>
             </div>
         );
@@ -113,7 +116,7 @@ export default function Stage({ profile, place, onComplete, onExit }) {
             </div>
 
             <div className="pet stage-pet">
-                <Character id={profile.character} size={110} />
+                <Character id={profile.character} size={110} {...lookOf(profile)} />
                 <span className={`bubble ${feedback.type}`}>{feedback.text}</span>
             </div>
 

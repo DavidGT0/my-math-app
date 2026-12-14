@@ -32,3 +32,8 @@ test('a plus sign before a number keeps its place in right-to-left text', () => 
   const bad = allStrings(copy).filter((s) => /(^|[^\u200E])\+(\d|\{)/.test(s));
   expect(bad).toEqual([]);
 });
+
+test('every closet item has a Hebrew label', async () => {
+  const { ITEMS } = await import('./engine/closet');
+  for (const item of ITEMS) expect(copy.CLOSET_COPY.itemLabels[item.id]).toBeTruthy();
+});

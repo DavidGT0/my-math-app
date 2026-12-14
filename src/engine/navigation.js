@@ -3,7 +3,7 @@
 /**
  * @typedef {{name: 'picker'} | {name: 'profile-form', editingId?: string}
  *   | {name: 'home', profileId: string} | {name: 'free-practice', profileId: string}
- *   | {name: 'worlds', profileId: string} | {name: 'world', profileId: string, worldId: string}
+ *   | {name: 'closet', profileId: string} | {name: 'worlds', profileId: string} | {name: 'world', profileId: string, worldId: string}
  *   | {name: 'stage', profileId: string, worldId?: string, index?: number}} Screen
  */
 
@@ -18,6 +18,7 @@ export function backTarget(screen, profileCount) {
     case 'profile-form': return profileCount > 0 ? { name: 'picker' } : null;
     case 'home': return { name: 'picker' };
     case 'free-practice':
+    case 'closet':
     case 'worlds':
       return { name: 'home', profileId: screen.profileId };
     case 'world': return { name: 'worlds', profileId: screen.profileId };

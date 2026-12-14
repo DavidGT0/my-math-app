@@ -33,3 +33,7 @@ test('back through the journey: stage → path → worlds → home', () => {
   expect(backTarget({ name: 'world', profileId: 'a', worldId: 'sea' }, 1)).toEqual({ name: 'worlds', profileId: 'a' });
   expect(backTarget({ name: 'worlds', profileId: 'a' }, 1)).toEqual({ name: 'home', profileId: 'a' });
 });
+
+test('back from the closet goes home', () => {
+  expect(backTarget({ name: 'closet', profileId: 'a' }, 1)).toEqual({ name: 'home', profileId: 'a' });
+});
