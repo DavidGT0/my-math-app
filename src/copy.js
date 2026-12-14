@@ -64,8 +64,8 @@ export const JOURNEY_COPY = {
     stagesDone: '{done} / 30 שלבים',
     backAria: 'חזרה',
     starsAria: 'כוכבים',
-    gained: '+{n} ⭐',
-    chest: '🎁 מצאנו אוצר! +5 ⭐',
+    gained: '\u200E+{n} ⭐',
+    chest: '🎁 מצאנו אוצר! \u200E+5 ⭐',
     worldDone: 'סיימנו את כל העולם! 🏆',
     worldDoneBadge: '🏆',
 };

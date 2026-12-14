@@ -25,3 +25,10 @@ test('no user-facing text uses gendered wording', () => {
   const bad = allStrings(copy).filter((s) => GENDERED.test(s));
   expect(bad).toEqual([]);
 });
+
+// In right-to-left text a "+" right before a number jumps to the far side ("⭐ 3+").
+// A left-to-right mark (U+200E) before it keeps "+3" readable.
+test('a plus sign before a number keeps its place in right-to-left text', () => {
+  const bad = allStrings(copy).filter((s) => /(^|[^\u200E])\+(\d|\{)/.test(s));
+  expect(bad).toEqual([]);
+});
