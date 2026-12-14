@@ -4,7 +4,8 @@
  * @typedef {{name: 'picker'} | {name: 'profile-form', editingId?: string}
  *   | {name: 'home', profileId: string} | {name: 'free-practice', profileId: string}
  *   | {name: 'closet', profileId: string} | {name: 'worlds', profileId: string} | {name: 'world', profileId: string, worldId: string}
- *   | {name: 'stage', profileId: string, worldId?: string, index?: number}} Screen
+ *   | {name: 'stage', profileId: string, worldId?: string, index?: number}
+ *   | {name: 'duel-setup', profileId: string} | {name: 'duel', profileId: string, opponentId: string}} Screen
  */
 
 /** @returns {Screen} */
@@ -20,6 +21,8 @@ export function backTarget(screen, profileCount) {
     case 'free-practice':
     case 'closet':
     case 'worlds':
+    case 'duel-setup':
+    case 'duel':
       return { name: 'home', profileId: screen.profileId };
     case 'world': return { name: 'worlds', profileId: screen.profileId };
     case 'stage':

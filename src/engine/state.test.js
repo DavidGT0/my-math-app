@@ -3,6 +3,7 @@ import {
   MAX_PROFILES, NAME_MAX_LENGTH, GRADES, CHARACTER_IDS,
   createInitialState, normalizeState, validateProfileInput,
   addProfile, updateProfile, deleteProfile, getProfile, recordFreePracticeRound, recordStage, stageReward, buyItem, toggleWear,
+  recordDuelWin,
 } from './state';
 import { createCloset } from './closet';
 import { createJourney } from './journey';
@@ -311,5 +312,32 @@ describe('the closet', () => {
     expect(stageReward(at(98, [3, 3, 3, 3]), { worldId: 'forest', index: 4, stars: 1 }).grew).toBe(true);
     expect(stageReward(at(10), { worldId: 'forest', index: 0, stars: 3 }).special).toBeNull();
     expect(stageReward(at(100, Array(29).fill(2)), { worldId: 'forest', index: 29, stars: 2 }).special).toBe('leafCrown');
+  });
+});
+
+describe('trophies', () => {
+  test('new profiles start with 0 trophies', () => {
+    expect(withProfiles(['א']).profiles[0].trophies).toBe(0);
+  });
+
+  test('normalizeState repairs missing or bad trophies', () => {
+    const base = withProfiles(['א', 'ב', 'ג']);
+    const raw = { ...base, profiles: base.profiles.map((p, i) => ({ ...p, trophies: [undefined, -2, 'x'][i] })) };
+    normalizeState(raw).profiles.forEach((p) => expect(p.trophies).toBe(0));
+    const kept = { ...base, profiles: [{ ...base.profiles[0], trophies: 4 }] };
+    expect(normalizeState(kept).profiles[0].trophies).toBe(4);
+  });
+
+  test('recordDuelWin adds one trophy to the winner and changes nothing else', () => {
+    const s = withProfiles(['א', 'ב']);
+    const after = recordDuelWin(s, 'b');
+    expect(after.profiles[1]).toEqual({ ...s.profiles[1], trophies: 1 });
+    expect(after.profiles[0]).toBe(s.profiles[0]);
+    expect(recordDuelWin(after, 'b').profiles[1].trophies).toBe(2);
+  });
+
+  test('recordDuelWin with an unknown id returns the same state', () => {
+    const s = withProfiles(['א', 'ב']);
+    expect(recordDuelWin(s, 'zzz')).toBe(s);
   });
 });
