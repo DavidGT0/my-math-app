@@ -1,6 +1,6 @@
 // "The brain": how well each skill is known, which ones are open,
 // which exercises go into the next stage, and what a finished stage teaches us.
-import { SKILLS, skillIndex, generateForSkill, makeChoices, shuffle } from './skills';
+import { SKILLS, generateForSkill, makeChoices, shuffle } from './skills';
 import { makePuzzle, puzzleKindsFor, puzzleKey } from './puzzles';
 
 export const KNOWN_START = 70;
@@ -10,11 +10,23 @@ export const UNLOCK_AT = 80;
 export const MAX_MISTAKES = 20;
 export const STAGE_SIZE = 8;
 
+/**
+ * @typedef {{ skill: string, op: '+'|'-'|'×'|'÷', a: number, b: number, answer: number, streak: number }} Mistake
+ *   An exercise answered wrong, replayed until it is right twice in a row (streak 2).
+ * @typedef {{ mastery: Record<string, number>, mistakes: Mistake[] }} Brain
+ *   mastery: 0-100 for every open skill (a skill is open when it has a value).
+ */
+
 const CURRENT_SLOTS = 5;
 const PUZZLES_PER_STAGE = 2;
 const REVIEW_SLOTS = 2;
 const MAX_RETRIES = 20;
-const OPS = ['+', '-', '×', '÷'];
+const RESULT = {
+  '+': (a, b) => a + b,
+  '-': (a, b) => a - b,
+  '×': (a, b) => a * b,
+  '÷': (a, b) => (b !== 0 && a % b === 0 ? a / b : NaN),
+};
 
 const clamp = (n) => Math.min(100, Math.max(0, n));
 const exerciseKey = ({ op, a, b }) => `${op}|${a}|${b}`;
@@ -59,9 +71,24 @@ export function createBrain(grade) {
   return adjustBrainForGrade({ mastery: {}, mistakes: [] }, grade);
 }
 
-function validMistake(m) {
-  return m && typeof m === 'object' && skillIndex(m.skill) !== -1 && OPS.includes(m.op)
-    && [m.a, m.b, m.answer].every(Number.isFinite);
+/** A saved mistake is replayed only if it is a real exercise of an open skill with its right answer. */
+function validMistake(m, mastery) {
+  return Boolean(m) && typeof m === 'object' && m.skill in mastery && m.op in RESULT
+    && [m.a, m.b, m.answer].every((n) => Number.isInteger(n) && n >= 0)
+    && RESULT[m.op](m.a, m.b) === m.answer;
+}
+
+/**
+ * Keeps the list at MAX_MISTAKES. The oldest mistakes that are not being replayed yet go first,
+ * so one that is halfway through its replays (streak 1) is not lost.
+ */
+function trimMistakes(list) {
+  const kept = [...list];
+  while (kept.length > MAX_MISTAKES) {
+    const waiting = kept.findIndex((m) => m.streak === 0);
+    kept.splice(waiting === -1 ? 0 : waiting, 1);
+  }
+  return kept;
 }
 
 export function normalizeBrain(raw, grade) {
@@ -72,10 +99,9 @@ export function normalizeBrain(raw, grade) {
   }
   if (Object.keys(mastery).length === 0) return createBrain(grade);
   const mistakes = (Array.isArray(raw.mistakes) ? raw.mistakes : [])
-    .filter(validMistake)
-    .map((m) => ({ skill: m.skill, op: m.op, a: m.a, b: m.b, answer: m.answer, streak: Number.isFinite(m.streak) ? m.streak : 0 }))
-    .slice(-MAX_MISTAKES);
-  return { mastery, mistakes };
+    .filter((m) => validMistake(m, mastery))
+    .map((m) => ({ skill: m.skill, op: m.op, a: m.a, b: m.b, answer: m.answer, streak: m.streak === 1 ? 1 : 0 }));
+  return { mastery, mistakes: trimMistakes(mistakes) };
 }
 
 const unlocked = (brain) => SKILLS.filter((s) => s.id in brain.mastery).map((s) => s.id);
@@ -167,7 +193,7 @@ export function applyStageResults(brain, results) {
       if (existing.streak >= 2) mistakes = mistakes.filter((m) => m !== existing);
     }
   }
-  mistakes = mistakes.slice(-MAX_MISTAKES);
+  mistakes = trimMistakes(mistakes);
 
   for (let i = 0; i < SKILLS.length - 1; i++) {
     const here = SKILLS[i].id;

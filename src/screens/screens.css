@@ -264,6 +264,15 @@
     0%, 100% { transform: scale(1); }
     50% { transform: scale(1.08); }
 }
+/* A wrong tile shakes and fades, then its slot empties. */
+.choice-tile.leaving { animation: shake-out 450ms ease-in forwards; }
+@keyframes shake-out {
+    0% { transform: translateX(0); opacity: 1; }
+    20% { transform: translateX(-8px); }
+    40% { transform: translateX(8px); }
+    60% { transform: translateX(-6px); opacity: 1; }
+    100% { transform: translateX(0) scale(.85); opacity: 0; }
+}
 .choice-tiles {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -522,6 +531,7 @@ button.stage-node { cursor: pointer; }
         animation: none !important;
         transition: none !important;
     }
+    .choice-tile.leaving { opacity: .35; }
 }
 
 /* Every 360px-wide phone: the duel label fits its half of the row, and nothing on Home is squashed. */

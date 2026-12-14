@@ -123,3 +123,13 @@ test('puzzle rows get a size class too', async () => {
   expect(questionSize({ kind: 'sequence', terms: [100, 200, 300, 400], answer: 500 })).toBe('long');
   expect(questionSize({ kind: 'story', a: 3, b: 4, answer: 7 })).toBe('');
 });
+
+test('a question missed twice when nothing else is left does not come straight back', () => {
+  let s = startStage(makeQuestions().slice(0, 1));
+  s = answerWrong(s).state;
+  const r = answerWrong(s);
+  expect(r.event).toBe('reveal');
+  expect(r.comesBack).toBe(false);
+  expect(isStageDone(r.state)).toBe(true);
+  expect(stageResults(r.state).results[0].firstTryCorrect).toBe(false);
+});

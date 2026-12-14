@@ -2,7 +2,8 @@
 // so the other tiles stay where they were.
 // With onPointerPick, a tile answers the moment a finger touches it (two players can tap at once);
 // a click from the keyboard (detail 0) still answers, a click after a touch does not answer twice.
-export default function ChoiceTiles({ choices, onPick, onPointerPick, disabled = false }) {
+// Tiles in `leaving` were answered wrong: they shake, cannot be picked, and their slot empties soon.
+export default function ChoiceTiles({ choices, onPick, onPointerPick, disabled = false, leaving = [] }) {
     const handlers = (value) => (onPointerPick
         ? {
             onPointerDown: (e) => { e.preventDefault(); onPointerPick(value); },
@@ -17,8 +18,8 @@ export default function ChoiceTiles({ choices, onPick, onPointerPick, disabled =
                     <button
                         type="button"
                         key={`${slot}-${value}`}
-                        className={`choice-tile slot-${slot}`}
-                        disabled={disabled}
+                        className={`choice-tile slot-${slot}${leaving.includes(value) ? ' leaving' : ''}`}
+                        disabled={disabled || leaving.includes(value)}
                         {...handlers(value)}
                     >
                         {value}

@@ -44,7 +44,8 @@ export function stageAnswer(state, value) {
     const remainingChoices = state.remainingChoices && state.remainingChoices.filter((c) => c !== value);
     return { state: { ...state, firstTry, attempts, remainingChoices }, event: 'wrong' };
   }
-  if (!state.requeued.includes(q.id)) {
+  // It comes back once, later in the stage; with nothing else left, "later" would be right away.
+  if (!state.requeued.includes(q.id) && rest.length > 0) {
     const next = withQueue(state, [...rest, q.id], { firstTry, requeued: [...state.requeued, q.id] });
     return { state: next, event: 'reveal', comesBack: true };
   }

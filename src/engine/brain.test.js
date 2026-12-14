@@ -237,3 +237,27 @@ test('a puzzle never reuses the numbers of an exercise in the same stage', () =>
       .forEach((q) => expect(exercises.has(`${q.op}|${q.a}|${q.b}`)).toBe(false));
   }
 });
+
+test('a mistake that is halfway through its replays survives when the list is full', () => {
+  const replaying = { ...ex('add20', '+', 10, 1, 11), streak: 1 };
+  const waiting = Array.from({ length: MAX_MISTAKES - 1 }, (_, i) => ({ ...ex('add20', '+', 10, i + 2, i + 12), streak: 0 }));
+  const b = applyStageResults({ mastery: { add20: 50 }, mistakes: [replaying, ...waiting] },
+    [result(ex('add20', '+', 11, 9, 20), 'choice', false)]);
+  expect(b.mistakes).toHaveLength(MAX_MISTAKES);
+  expect(b.mistakes[0]).toEqual(replaying);
+  expect(b.mistakes.some((m) => m.b === 2)).toBe(false);
+  expect(b.mistakes[MAX_MISTAKES - 1].b).toBe(9);
+});
+
+test('saved mistakes with a wrong answer, broken numbers or a locked skill are dropped', () => {
+  const good = { ...ex('add10', '+', 1, 2, 3), streak: 0 };
+  const b = normalizeBrain({ mastery: { add10: 10 }, mistakes: [
+    good,
+    { ...good, answer: 4 },
+    { ...good, a: 1.5, answer: 3.5 },
+    { ...good, a: -1, answer: 1 },
+    { ...ex('mulTable', '×', 3, 4, 12), streak: 0 },
+    { ...ex('add10', '÷', 7, 0, 0), streak: 0 },
+  ] }, 1);
+  expect(b.mistakes).toEqual([good]);
+});
