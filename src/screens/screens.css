@@ -379,6 +379,12 @@ button.stage-node { cursor: pointer; }
 .chest.closed { filter: drop-shadow(2px 2px 0 #2f2f2f); }
 .path-hero { transform: translate(-50%, 0); z-index: 3; animation: hop 1.2s ease-in-out infinite; pointer-events: none; }
 .path-hero .character { filter: drop-shadow(3px 3px 0 #2f2f2f); }
+/* Right after a stage: the character hops from the stage it finished to the new one. */
+.path-hero.arriving { animation: arrive 900ms ease-in-out both, hop 1.2s ease-in-out 900ms infinite; }
+@keyframes arrive {
+    from { bottom: var(--from-bottom); left: var(--from-left); }
+    40% { transform: translate(-50%, -26px); }
+}
 @keyframes hop {
     0%, 100% { transform: translate(-50%, 0); }
     50% { transform: translate(-50%, -8px); }

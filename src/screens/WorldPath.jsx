@@ -4,6 +4,7 @@ import { lookOf } from '../engine/closet';
 import WorldDecor from '../art/WorldDecor';
 import { STAGES_PER_WORLD, chestsAfter, isWorldComplete, stageStatus, worldStars } from '../engine/journey';
 import { JOURNEY_COPY as J } from '../copy';
+import { hopStart } from './pathHop';
 
 const FIRST_BOTTOM = 60;
 const STEP = 110;
@@ -14,11 +15,17 @@ const bottomOf = (i) => FIRST_BOTTOM + i * STEP;
 const leftOf = (i) => LEFTS[i % LEFTS.length];
 
 // One world: a long path scrolled upward, stage 1 at the bottom.
-export default function WorldPath({ profile, worldId, onPlay, onBack }) {
+export default function WorldPath({ profile, worldId, hopFrom, onPlay, onBack }) {
     const { journey } = profile;
     const path = journey[worldId];
     const focusIndex = Math.min(path.length, STAGES_PER_WORLD - 1);
     const focusRef = useRef(null);
+    const from = hopStart(hopFrom, focusIndex);
+    const heroStyle = (i) => ({
+        bottom: bottomOf(i) + 30,
+        left: `${leftOf(i)}%`,
+        ...(from === null ? {} : { '--from-bottom': `${bottomOf(from) + 30}px`, '--from-left': `${leftOf(from)}%` }),
+    });
 
     // Open the path at the stage the player is on.
     useEffect(() => {
@@ -65,7 +72,7 @@ export default function WorldPath({ profile, worldId, onPlay, onBack }) {
                                 {status === 'done' && <span className="node-stars">{'⭐'.repeat(path[i])}</span>}
                             </button>,
                             status === 'current' && (
-                                <div key="hero" className="path-hero" style={{ bottom: bottomOf(i) + 30, left: `${leftOf(i)}%` }}>
+                                <div key="hero" className={`path-hero${from === null ? '' : ' arriving'}`} style={heroStyle(i)}>
                                     <Character id={profile.character} size={64} {...lookOf(profile)} />
                                 </div>
                             ),

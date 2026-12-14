@@ -230,3 +230,22 @@ test('the duel result buttons stay locked until ready, so the winning tap cannot
   const open = renderToStaticMarkup(<DuelResult winner={winner} ready onAgain={noop} onExit={noop} />);
   expect(open).not.toContain('disabled');
 });
+
+test('hopStart: only from the stage just before the current one', async () => {
+  const { hopStart } = await import('./pathHop');
+  expect(hopStart(4, 5)).toBe(4);
+  expect(hopStart(3, 5)).toBeNull();
+  expect(hopStart(5, 5)).toBeNull();
+  expect(hopStart(undefined, 5)).toBeNull();
+});
+
+test('the character hops on the path only right after finishing the current stage', async () => {
+  const { default: WorldPath } = await import('./WorldPath');
+  const p = journeyProfile([3, 2, 3, 1, 2]);
+  const hop = renderToStaticMarkup(<WorldPath profile={p} worldId="forest" hopFrom={4} onPlay={noop} onBack={noop} />);
+  expect(hop).toContain('path-hero arriving');
+  expect(hop).toContain('--from-bottom:530px');
+  expect(hop).toContain('--from-left:50%');
+  const replay = renderToStaticMarkup(<WorldPath profile={p} worldId="forest" hopFrom={2} onPlay={noop} onBack={noop} />);
+  expect(replay).not.toContain('arriving');
+});

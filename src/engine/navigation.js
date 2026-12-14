@@ -3,8 +3,9 @@
 /**
  * @typedef {{name: 'picker'} | {name: 'profile-form', editingId?: string}
  *   | {name: 'home', profileId: string} | {name: 'free-practice', profileId: string}
- *   | {name: 'closet', profileId: string} | {name: 'worlds', profileId: string} | {name: 'world', profileId: string, worldId: string}
- *   | {name: 'stage', profileId: string, worldId?: string, index?: number}
+ *   | {name: 'closet', profileId: string} | {name: 'worlds', profileId: string}
+ *   | {name: 'world', profileId: string, worldId: string, hopFrom?: number}
+ *   | {name: 'stage', profileId: string, worldId?: string, index?: number, firstTime?: boolean, completed?: true}
  *   | {name: 'duel-setup', profileId: string} | {name: 'duel', profileId: string, opponentId: string}} Screen
  */
 
@@ -31,4 +32,11 @@ export function backTarget(screen, profileCount) {
         : { name: 'home', profileId: screen.profileId };
     default: return null;
   }
+}
+
+/** Where a stage's ✕ or "continue" leads. Finishing a new journey stage (not a replay) lets the character hop on the path. */
+export function leaveStage(screen) {
+  if (!screen.worldId) return backTarget(screen);
+  const world = { name: 'world', profileId: screen.profileId, worldId: screen.worldId };
+  return screen.completed && screen.firstTime ? { ...world, hopFrom: screen.index } : world;
 }
