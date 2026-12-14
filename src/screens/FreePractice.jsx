@@ -15,7 +15,10 @@ export default function FreePractice({ profile, onRoundEnd, onExit }) {
     const [timeLeft, setTimeLeft] = useState(ROUND_SECONDS);
     const [gameStarted, setGameStarted] = useState(false);
     const [useTimer, setUseTimer] = useState(true);
-    const [answer, setAnswer] = useState('');
+    const [answer, setAnswerState] = useState('');
+    // Read by key handlers, so keys arriving faster than a re-render still add up.
+    const answerRef = useRef('');
+    const setAnswer = useCallback((value) => { answerRef.current = value; setAnswerState(value); }, []);
     const [feedback, setFeedback] = useState({ text: '', type: '' });
 
     const startGame = () => {
@@ -53,8 +56,9 @@ export default function FreePractice({ profile, onRoundEnd, onExit }) {
     }, [gameStarted, useTimer, endRound]);
 
     const check = useCallback(() => {
-        if (answer === '') return;
-        if (isCorrect(nums.n1, nums.n2, operator, answer)) {
+        const typed = answerRef.current;
+        if (typed === '') return;
+        if (isCorrect(nums.n1, nums.n2, operator, typed)) {
             setScore((s) => s + 1);
             setNums(generateExercise(difficulty, operator));
             setFeedback({ text: T.correct, type: 'success' });
@@ -62,13 +66,13 @@ export default function FreePractice({ profile, onRoundEnd, onExit }) {
             setFeedback({ text: T.wrong, type: 'error' });
         }
         setAnswer('');
-    }, [answer, nums, operator, difficulty]);
+    }, [nums, operator, difficulty, setAnswer]);
 
     const pressKey = useCallback((key) => {
         if (key === 'ok') { check(); return; }
-        setAnswer((a) => applyKey(a, key));
+        setAnswer(applyKey(answerRef.current, key));
         setFeedback({ text: '', type: '' });
-    }, [check]);
+    }, [check, setAnswer]);
 
     // A physical keyboard also works (website on a computer).
     useEffect(() => {

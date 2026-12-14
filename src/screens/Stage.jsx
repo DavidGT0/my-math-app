@@ -26,7 +26,7 @@ export default function Stage({ profile, place, onComplete, onExit }) {
     const [typed, setTypedState] = useState('');
     // Read by key handlers, so keys arriving faster than a re-render still add up.
     const typedRef = useRef('');
-    const setTyped = (value) => { typedRef.current = value; setTypedState(value); };
+    const setTyped = useCallback((value) => { typedRef.current = value; setTypedState(value); }, []);
     // Wrong tiles still shaking before they leave: [{ qid, value }].
     const [leaving, setLeaving] = useState([]);
     // All questions are answered; only the last pause is left before the summary.
@@ -85,7 +85,7 @@ export default function Stage({ profile, place, onComplete, onExit }) {
         };
         endPauseRef.current = endPause;
         timerRef.current = setTimeout(endPause, isCorrect ? CORRECT_PAUSE_MS : REVEAL_PAUSE_MS);
-    }, [pause, question, stage, onComplete, place, profile]);
+    }, [pause, question, stage, onComplete, place, profile, setTyped]);
 
     const pressKey = useCallback((key) => {
         if (pause) return;
@@ -94,7 +94,7 @@ export default function Stage({ profile, place, onComplete, onExit }) {
             return;
         }
         setTyped(applyKey(typedRef.current, key));
-    }, [pause, submit]);
+    }, [pause, submit, setTyped]);
 
     // After the last answer, ✕ or the back button skips the pause and shows the summary,
     // so the stars and the chest are always seen.
