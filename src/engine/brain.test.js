@@ -5,8 +5,9 @@ import {
 } from './brain';
 import { SKILLS } from './skills';
 import { seededRng } from './testRng';
+import { puzzleKey } from './puzzles';
 
-const key = (q) => `${q.op}|${q.a}|${q.b}`;
+const key = (q) => (q.kind && q.kind !== 'exercise' ? puzzleKey(q) : `${q.op}|${q.a}|${q.b}`);
 const deepFreeze = (o) => { Object.values(o).forEach((v) => v && typeof v === 'object' && deepFreeze(v)); return Object.freeze(o); };
 const ex = (skill, op, a, b, answer) => ({ skill, op, a, b, answer });
 const result = (exercise, mode, firstTryCorrect) => ({ exercise, mode, firstTryCorrect });
@@ -180,4 +181,32 @@ test('normalizeBrain repairs bad saved data', () => {
   const good = { ...ex('add10', '+', 1, 2, 3), streak: 1 };
   const b = normalizeBrain({ mastery: { add10: 10 }, mistakes: [good, { skill: 'nope', op: '+', a: 1, b: 1, answer: 2 }, { ...good, a: 'x' }, null] }, 1);
   expect(b.mistakes).toEqual([good]);
+});
+
+test('every stage mixes in exactly two puzzles', () => {
+  for (let seed = 0; seed < 50; seed++) {
+    const qs = planStage(createBrain(1), seededRng(seed));
+    expect(qs).toHaveLength(8);
+    expect(qs[0].kind).toBe('exercise');
+    expect(qs.filter((q) => q.kind !== 'exercise')).toHaveLength(2);
+    qs.filter((q) => q.kind !== 'exercise').forEach((q) => expect(['missing', 'sequence', 'story']).toContain(q.kind));
+    expect(new Set(qs.map(key)).size).toBe(8);
+    qs.forEach((q) => { if (q.choices) expect(q.choices).toContain(q.answer); });
+  }
+});
+
+test('stories for the youngest, missing numbers and sequences later', () => {
+  const kinds = (grade) => new Set(Array.from({ length: 200 }, (_, i) => planStage(createBrain(grade), seededRng(i))).flat().map((q) => q.kind));
+  expect(kinds(1).has('story')).toBe(true);
+  const g3 = kinds(3);
+  expect(g3.has('missing')).toBe(true);
+  expect(g3.has('sequence')).toBe(true);
+});
+
+test('a missed puzzle lowers mastery but is not replayed as a mistake', () => {
+  const b = { mastery: { add10: 50 }, mistakes: [] };
+  const puzzle = { skill: 'add10', kind: 'sequence', terms: [2, 4, 6, 8], step: 2, answer: 10 };
+  const after = applyStageResults(b, [result(puzzle, 'choice', false)]);
+  expect(after.mastery.add10).toBe(42);
+  expect(after.mistakes).toEqual([]);
 });
