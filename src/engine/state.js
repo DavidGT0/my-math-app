@@ -21,7 +21,26 @@ const DEFAULT_NAME = '🙂';
 
 const isNonNegInt = (n) => Number.isInteger(n) && n >= 0;
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
-const nameKey = (name) => name.trim().toLocaleLowerCase();
+const nameKey = (name) => cleanName(name).toLocaleLowerCase();
+
+// Direction overrides and isolates would scramble how a name shows next to other text.
+const DIRECTION_CONTROLS = /[\u202A-\u202E\u2066-\u2069]/g;
+const EDGE_INVISIBLES = /^[\s\p{Cf}]+|[\s\p{Cf}]+$/gu;
+const VISIBLE = /[^\s\p{Cf}\p{Z}]/u;
+const segmenter = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
+// What a person sees as one letter: an emoji built from several code points counts once.
+const letters = (text) => (segmenter ? [...segmenter.segment(text)].map((s) => s.segment) : [...text]);
+
+/** A name as it is stored: no direction controls, no invisible edges, single spaces. */
+export function cleanName(raw) {
+  return String(raw).replace(DIRECTION_CONTROLS, '').replace(/\s+/g, ' ').replace(EDGE_INVISIBLES, '');
+}
+
+/** Cuts what is being typed at NAME_MAX_LENGTH letters, never in the middle of an emoji. */
+export function limitName(raw) {
+  const all = letters(raw);
+  return all.length > NAME_MAX_LENGTH ? all.slice(0, NAME_MAX_LENGTH).join('') : raw;
+}
 
 const defaultMakeId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
@@ -31,7 +50,8 @@ export function createInitialState() {
 }
 
 function normalizeProfile(p) {
-  const name = typeof p.name === 'string' && p.name.trim() ? p.name : DEFAULT_NAME;
+  const cleaned = typeof p.name === 'string' ? limitName(cleanName(p.name)) : '';
+  const name = VISIBLE.test(cleaned) ? cleaned : DEFAULT_NAME;
   const grade = GRADES.includes(p.grade) ? p.grade : 1;
   return {
     ...p,
@@ -75,12 +95,12 @@ export function getProfile(state, id) {
 }
 
 export function validateProfileInput(state, input, editingId) {
-  const name = typeof input.name === 'string' ? input.name.trim() : '';
+  const name = typeof input.name === 'string' ? cleanName(input.name) : '';
   if (editingId === undefined && state.profiles.length >= MAX_PROFILES) {
     return { ok: false, error: 'too-many-profiles' };
   }
-  if (!name) return { ok: false, error: 'name-empty' };
-  if ([...name].length > NAME_MAX_LENGTH) return { ok: false, error: 'name-too-long' };
+  if (!VISIBLE.test(name)) return { ok: false, error: 'name-empty' };
+  if (letters(name).length > NAME_MAX_LENGTH) return { ok: false, error: 'name-too-long' };
   if (state.profiles.some((p) => p.id !== editingId && nameKey(p.name) === nameKey(name))) {
     return { ok: false, error: 'name-taken' };
   }

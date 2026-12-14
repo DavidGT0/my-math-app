@@ -2,7 +2,7 @@ import { useState } from 'react';
 import Character from '../art/Character';
 import { CHARACTERS } from '../art/characters';
 import ConfirmDialog from '../components/ConfirmDialog';
-import { GRADES, NAME_MAX_LENGTH } from '../engine/state';
+import { GRADES, limitName } from '../engine/state';
 import { PROFILE_COPY as T } from '../copy';
 
 export default function ProfileForm({ mode, initial, isFirstProfile = false, onSubmit, onDelete, onCancel }) {
@@ -27,9 +27,8 @@ export default function ProfileForm({ mode, initial, isFirstProfile = false, onS
                 <input
                     className="name-input"
                     value={name}
-                    maxLength={NAME_MAX_LENGTH}
                     placeholder={T.namePlaceholder}
-                    onChange={(e) => { setName(e.target.value); setError(null); }}
+                    onChange={(e) => { setName(limitName(e.target.value)); setError(null); }}
                 />
             </label>
             {error && <p className="form-error">{T.errors[error] ?? T.errors.other}</p>}

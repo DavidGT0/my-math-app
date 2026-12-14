@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
+import { closeTopDialog } from './components/backHandlers';
 import { getStore, loadState, saveState } from './engine/storage';
 import { addProfile, updateProfile, deleteProfile, getProfile, recordFreePracticeRound, recordStage, buyItem, toggleWear, recordDuelWin } from './engine/state';
 import { initialScreen, backTarget, leaveStage } from './engine/navigation';
@@ -38,10 +39,12 @@ function App() {
 
     useEffect(() => saveState(store, state), [store, state]);
 
-    // Android hardware back button: go one screen back, leave the app only from the first screen.
+    // Android hardware back button: close an open dialog, else go one screen back;
+    // leave the app only from the first screen.
     useEffect(() => {
         if (!Capacitor.isNativePlatform()) return undefined;
         const listener = CapacitorApp.addListener('backButton', () => {
+            if (closeTopDialog()) return;
             const target = backTarget(screen, profileCount);
             if (target) setScreen(target);
             else CapacitorApp.exitApp();

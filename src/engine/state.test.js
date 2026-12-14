@@ -3,7 +3,7 @@ import {
   MAX_PROFILES, NAME_MAX_LENGTH, GRADES, CHARACTER_IDS,
   createInitialState, normalizeState, validateProfileInput,
   addProfile, updateProfile, deleteProfile, getProfile, recordFreePracticeRound, recordStage, stageReward, buyItem, toggleWear,
-  recordDuelWin,
+  recordDuelWin, limitName,
 } from './state';
 import { createCloset } from './closet';
 import { createJourney } from './journey';
@@ -339,5 +339,35 @@ describe('trophies', () => {
   test('recordDuelWin with an unknown id returns the same state', () => {
     const s = withProfiles(['א', 'ב']);
     expect(recordDuelWin(s, 'zzz')).toBe(s);
+  });
+});
+
+describe('names', () => {
+  const err = (i) => validateProfileInput(createInitialState(), i).error;
+  const family = '\u{1F468}\u200D\u{1F469}\u200D\u{1F467}';
+  test('a name made only of invisible marks counts as empty', () => {
+    expect(err(input('\u200F\u200B'))).toBe('name-empty');
+    expect(err(input(' \u202E\u2066 '))).toBe('name-empty');
+  });
+  test('direction controls are removed and inner spaces are collapsed', () => {
+    expect(validateProfileInput(createInitialState(), input('א\u202E   ב')).value.name).toBe('א ב');
+  });
+  test('an emoji counts as one letter, even one built from several', () => {
+    expect(validateProfileInput(createInitialState(), input(family.repeat(NAME_MAX_LENGTH))).ok).toBe(true);
+    expect(err(input(family.repeat(NAME_MAX_LENGTH + 1)))).toBe('name-too-long');
+  });
+  test('limitName cuts typing at the limit without breaking an emoji', () => {
+    expect(limitName(family.repeat(NAME_MAX_LENGTH + 2))).toBe(family.repeat(NAME_MAX_LENGTH));
+    expect(limitName('אב')).toBe('אב');
+  });
+  test('names read from storage are cleaned, capped, and never invisible', () => {
+    const s = normalizeState({ profiles: [
+      { id: 'a', name: '  א  ' }, { id: 'b', name: 'ב'.repeat(30) }, { id: 'c', name: '\u200F\u200B' },
+    ] });
+    expect(s.profiles.map((p) => p.name)).toEqual(['א', 'ב'.repeat(NAME_MAX_LENGTH), '🙂']);
+  });
+  test('a taken name is found even with invisible marks around it', () => {
+    const s = withProfiles(['א']);
+    expect(validateProfileInput(s, input('\u200Fא\u200B')).error).toBe('name-taken');
   });
 });
