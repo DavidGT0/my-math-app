@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import Character from '../art/Character';
 import ChoiceTiles from '../components/ChoiceTiles';
+import DuelResult from './DuelResult';
 import { lookOf } from '../engine/closet';
 import { DUEL_TARGET, WRONG_HOLD_MS, createDuel, duelAnswer } from '../engine/duel';
 import { DUEL_COPY as D } from '../copy';
 
 // Read only when a tile is tapped.
 const clock = () => Date.now();
+// How long the winner panel's buttons stay locked after the winning tap.
+const RESULT_LOCK_MS = 1000;
 
 // Two players on one phone. players[0] sits at the bottom, players[1] at the top (turned around).
 // Each half answers on its own; a wrong tap holds only that half for a second.
@@ -16,7 +19,9 @@ export default function Duel({ players, onWin, onAgain, onExit }) {
     // The latest duel, so two taps between renders still build on each other.
     const duelRef = useRef(duel);
     const [held, setHeld] = useState([false, false]);
-    const timers = useRef([null, null]);
+    const [resultReady, setResultReady] = useState(false);
+    // Timers: [bottom hold, top hold, result lock].
+    const timers = useRef([null, null, null]);
 
     useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
@@ -33,7 +38,10 @@ export default function Duel({ players, onWin, onAgain, onExit }) {
                 WRONG_HOLD_MS,
             );
         }
-        if (event === 'win') onWin(index);
+        if (event === 'win') {
+            timers.current[2] = setTimeout(() => setResultReady(true), RESULT_LOCK_MS);
+            onWin(index);
+        }
     };
 
     const winner = duel.winner === null ? null : players[duel.winner];
@@ -54,14 +62,7 @@ export default function Duel({ players, onWin, onAgain, onExit }) {
                     </span>
                 </div>
                 {winner ? (
-                    <div className="duel-result">
-                        <Character id={winner.character} size={80} {...lookOf(winner)} />
-                        <div className="duel-trophy">{D.trophyFor.replace('{name}', winner.name)}</div>
-                        <div className="duel-result-buttons">
-                            <button type="button" className="sticker-btn primary" onClick={onAgain}>{D.again}</button>
-                            <button type="button" className="sticker-btn" onClick={onExit}>{D.home}</button>
-                        </div>
-                    </div>
+                    <DuelResult winner={winner} ready={resultReady} onAgain={onAgain} onExit={onExit} />
                 ) : (
                     <>
                         <div className="exercise-display duel-card" dir="ltr">

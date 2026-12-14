@@ -220,3 +220,13 @@ test('the duel splits the screen: top half turned, 4 tiles and 10 dots each', as
   // the top half belongs to the second player
   expect(html.indexOf('בבב')).toBeLessThan(html.indexOf('אאא'));
 });
+
+test('the duel result buttons stay locked until ready, so the winning tap cannot press them', async () => {
+  const { default: DuelResult } = await import('./DuelResult');
+  const winner = profile('a', 'אאא');
+  const locked = renderToStaticMarkup(<DuelResult winner={winner} ready={false} onAgain={noop} onExit={noop} />);
+  expect(locked).toContain('הגביע של אאא');
+  expect(locked.match(/<button[^>]*disabled/g)).toHaveLength(2);
+  const open = renderToStaticMarkup(<DuelResult winner={winner} ready onAgain={noop} onExit={noop} />);
+  expect(open).not.toContain('disabled');
+});
