@@ -142,3 +142,45 @@ test('the closet shows every item with its state', async () => {
   expect(html).toContain('⭐ 12');
   expect(html.match(/item-cap/g).length).toBeGreaterThanOrEqual(2);
 });
+
+const textOf = (html) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+
+test('story text names the character', async () => {
+  const { storyText } = await import('./storyText');
+  const plus = storyText({ kind: 'story', op: '+', a: 3, b: 4, template: 0, object: 'fish' }, 'dino');
+  expect(plus).toContain('לדינוזאור');
+  expect(plus).toContain('3');
+  expect(plus).toContain('4');
+  expect(plus).toContain('דגים');
+  expect(plus).not.toMatch(/[{}]/);
+  const div = storyText({ kind: 'story', op: '÷', a: 12, b: 3, template: 0, object: 'apple' }, 'dino');
+  expect(div).toContain('הדינוזאור');
+});
+
+test('missing-number puzzle shows the equation in order', async () => {
+  const { default: PuzzleCard } = await import('./PuzzleCard');
+  const html = renderToStaticMarkup(<PuzzleCard question={{ kind: 'missing', op: '+', a: 7, b: 5, result: 12, hide: 'a', answer: 7 }} slot="?" characterId="cat" />);
+  expect(html).toContain('dir="ltr"');
+  expect(textOf(html)).toContain('? + 5 = 12');
+  expect(html).toContain('איזה מספר חסר');
+});
+
+test('sequence puzzle shows four terms and the slot', async () => {
+  const { default: PuzzleCard } = await import('./PuzzleCard');
+  const html = renderToStaticMarkup(<PuzzleCard question={{ kind: 'sequence', terms: [3, 6, 9, 12], step: 3, answer: 15 }} slot="?" characterId="cat" />);
+  expect(textOf(html)).toContain('3 6 9 12 ?');
+  expect(html.match(/class="seq-chip/g)).toHaveLength(5);
+});
+
+test('story pictures only for small numbers', async () => {
+  const { default: PuzzleCard } = await import('./PuzzleCard');
+  const story = (op, a, b) => renderToStaticMarkup(
+    <PuzzleCard question={{ kind: 'story', op, a, b, answer: op === '+' ? a + b : a - b, template: 0, object: 'ball' }} slot="?" characterId="owl" />,
+  );
+  expect(story('+', 3, 4).match(/class="story-object/g)).toHaveLength(7);
+  expect(story('+', 12, 4)).not.toContain('story-object');
+  const minus = story('-', 7, 2);
+  expect(minus.match(/class="story-object/g)).toHaveLength(7);
+  expect(minus.match(/class="story-object faded/g)).toHaveLength(2);
+  expect(story('+', 3, 4)).toContain('לינשוף');
+});

@@ -414,3 +414,33 @@ button.stage-node { cursor: pointer; }
 .item-tile:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #2f2f2f; }
 .item-tile.worn { background: #ffe66d; }
 .item-badge { font-size: .95rem; white-space: nowrap; }
+
+/* Puzzles */
+.puzzle-card { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.puzzle-prompt {
+    font-weight: bold;
+    font-size: 1.1rem;
+    background: #ffe66d;
+    border: 3px solid #2f2f2f;
+    border-radius: 14px;
+    padding: 2px 12px;
+}
+.sequence-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; font-size: 2.2rem; font-weight: bold; }
+.sequence-row.long { font-size: 1.8rem; }
+.sequence-row.xlong { font-size: 1.4rem; }
+.seq-chip {
+    border: 3px solid #2f2f2f;
+    border-radius: 12px;
+    background: #fff;
+    padding: 0 8px;
+    box-shadow: 2px 2px 0 #2f2f2f;
+}
+.seq-chip.answer-chip { background: #fff7cc; }
+.seq-chip .answer-slot { border: none; margin: 0; padding: 0; }
+.story-card { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.story-text { margin: 0; font-size: 1.25rem; line-height: 1.5; font-weight: bold; }
+.story-pictures { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
+.story-group { display: flex; flex-wrap: wrap; gap: 2px; justify-content: center; max-width: 150px; }
+.story-plus { font-size: 1.6rem; font-weight: bold; }
+.story-object.faded { opacity: .45; }
+.story-answer { font-size: 2.2rem; font-weight: bold; }

@@ -106,15 +106,17 @@ export function shuffle(list, rng) {
 }
 
 // Four distinct answers: the right one plus three plausible mistakes.
-export function makeChoices({ op, a, b, answer }, rng = Math.random) {
-  const raw = [answer + 1, answer - 1, answer + 2, answer - 2, answer + 10, answer - 10];
+// `grain` keeps every wrong answer on the same jumps (a sequence of hundreds gets hundreds).
+export function makeChoices({ op, a, b, answer, grain = 1 }, rng = Math.random, extra = []) {
+  const g = grain;
+  const raw = [answer + g, answer - g, answer + 2 * g, answer - 2 * g, answer + 10 * g, answer - 10 * g, ...extra];
   if (op === '×') raw.push(a * (b + 1), a * (b - 1), a + b);
   if (op === '+') raw.push(Math.abs(a - b));
   if (op === '-') raw.push(a + b);
   const candidates = [...new Set(raw)].filter((n) => Number.isInteger(n) && n >= 0 && n !== answer);
   const wrong = shuffle(candidates, rng).slice(0, 3);
-  for (let extra = answer + 3; wrong.length < 3; extra++) {
-    if (!wrong.includes(extra)) wrong.push(extra);
+  for (let next = answer + 3 * g; wrong.length < 3; next += g) {
+    if (!wrong.includes(next)) wrong.push(next);
   }
   return shuffle([answer, ...wrong], rng);
 }

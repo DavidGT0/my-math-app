@@ -1,6 +1,7 @@
 // "The brain": how well each skill is known, which ones are open,
 // which exercises go into the next stage, and what a finished stage teaches us.
 import { SKILLS, skillIndex, generateForSkill, makeChoices, shuffle } from './skills';
+import { makePuzzle, puzzleKindsFor, puzzleKey } from './puzzles';
 
 export const KNOWN_START = 70;
 export const PAD_AT = 50;
@@ -10,6 +11,7 @@ export const MAX_MISTAKES = 20;
 export const STAGE_SIZE = 8;
 
 const CURRENT_SLOTS = 5;
+const PUZZLES_PER_STAGE = 2;
 const REVIEW_SLOTS = 2;
 const MAX_RETRIES = 20;
 const OPS = ['+', '-', '×', '÷'];
@@ -17,6 +19,17 @@ const OPS = ['+', '-', '×', '÷'];
 const clamp = (n) => Math.min(100, Math.max(0, n));
 const exerciseKey = ({ op, a, b }) => `${op}|${a}|${b}`;
 const mistakeKey = (e) => `${e.skill}|${exerciseKey(e)}`;
+const isPuzzle = (q) => Boolean(q.kind) && q.kind !== 'exercise';
+const questionKey = (q) => (isPuzzle(q) ? puzzleKey(q) : exerciseKey(q));
+
+function pickWeighted(options, rng) {
+  let roll = rng() * options.reduce((sum, o) => sum + o.weight, 0);
+  for (const o of options) {
+    roll -= o.weight;
+    if (roll < 0) return o.kind;
+  }
+  return options[options.length - 1].kind;
+}
 const pick = (list, rng) => list[Math.floor(rng() * list.length)];
 
 /**
@@ -87,13 +100,20 @@ export function planStage(brain, rng = Math.random) {
   const known = others.filter((id) => brain.mastery[id] >= WEAK_BELOW);
   const weak = others.filter((id) => brain.mastery[id] < WEAK_BELOW);
 
+  // A puzzle built from a+b also counts as a+b, so a story never gives away an exercise of the same stage.
+  const keysOf = (q) => (q.op ? [questionKey(q), exerciseKey(q)] : [questionKey(q)]);
   const used = new Set();
   const exercises = [];
-  const take = (e) => { used.add(exerciseKey(e)); exercises.push(e); };
-  const fresh = (skillId) => {
-    let e = generateForSkill(skillId, rng);
-    for (let i = 0; i < MAX_RETRIES && used.has(exerciseKey(e)); i++) e = generateForSkill(skillId, rng);
-    take(e);
+  const take = (q) => { keysOf(q).forEach((k) => used.add(k)); exercises.push(q); };
+  const unique = (make) => {
+    let q = make();
+    for (let i = 0; i < MAX_RETRIES && keysOf(q).some((k) => used.has(k)); i++) q = make();
+    take(q);
+  };
+  const fresh = (skillId) => unique(() => ({ ...generateForSkill(skillId, rng), kind: 'exercise' }));
+  const freshPuzzle = (skillId) => {
+    const kind = pickWeighted(puzzleKindsFor(skillId), rng);
+    unique(() => makePuzzle(skillId, kind, rng));
   };
 
   // Slot 0: a quick win from something already known.
@@ -104,7 +124,7 @@ export function planStage(brain, rng = Math.random) {
   for (const m of brain.mistakes) {
     if (review === REVIEW_SLOTS) break;
     if (used.has(exerciseKey(m))) continue;
-    take({ skill: m.skill, op: m.op, a: m.a, b: m.b, answer: m.answer });
+    take({ skill: m.skill, op: m.op, a: m.a, b: m.b, answer: m.answer, kind: 'exercise' });
     review++;
   }
   const fallback = [...shuffle(weak, rng), ...shuffle(known, rng)];
@@ -113,12 +133,15 @@ export function planStage(brain, rng = Math.random) {
     review++;
   }
 
-  for (let i = 0; i < CURRENT_SLOTS; i++) fresh(current);
+  for (let i = 0; i < CURRENT_SLOTS - PUZZLES_PER_STAGE; i++) fresh(current);
+  for (let i = 0; i < PUZZLES_PER_STAGE; i++) freshPuzzle(current);
 
   const ordered = [exercises[0], ...shuffle(exercises.slice(1), rng)];
   return ordered.map((e, i) => {
     const mode = answerMode(brain, e.skill);
-    return { ...e, id: `q${i}`, mode, choices: mode === 'choice' ? makeChoices(e, rng) : null };
+    const base = e.kind === 'sequence' ? { answer: e.answer, grain: Math.abs(e.step) }
+      : e.kind === 'missing' ? { answer: e.answer } : e;
+    return { ...e, id: `q${i}`, mode, choices: mode === 'choice' ? makeChoices(base, rng, e.extraChoices ?? []) : null };
   });
 }
 
@@ -132,6 +155,8 @@ export function applyStageResults(brain, results) {
       const delta = firstTryCorrect ? (mode === 'pad' ? 10 : 6) : -8;
       mastery[skill] = clamp(mastery[skill] + delta);
     }
+    // Only plain exercises go on the replay list; a missed puzzle still lowers mastery.
+    if (isPuzzle(exercise)) continue;
     const k = mistakeKey(exercise);
     const existing = mistakes.find((m) => mistakeKey(m) === k);
     if (!firstTryCorrect) {

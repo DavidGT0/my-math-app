@@ -74,3 +74,25 @@ export function exerciseSize({ a, b, answer }, typedLength = 0) {
   if (chars <= 10) return '';
   return chars <= 14 ? 'long' : 'xlong';
 }
+
+const sizeFor = (chars) => {
+  if (chars <= 10) return '';
+  return chars <= 14 ? 'long' : 'xlong';
+};
+
+/** Size class for any question kind, so its row fits one line of a phone screen. */
+export function questionSize(question, typedLength = 0) {
+  switch (question.kind) {
+    case 'missing': {
+      const shown = question.hide === 'a' ? question.b : question.a;
+      return sizeFor(digits(shown) + digits(question.result) + Math.max(digits(question.answer), typedLength) + 6);
+    }
+    case 'sequence': {
+      const widest = Math.max(...question.terms.map(digits), digits(question.answer));
+      if (widest <= 2) return '';
+      return widest === 3 ? 'long' : 'xlong';
+    }
+    case 'story': return '';
+    default: return exerciseSize(question, typedLength);
+  }
+}

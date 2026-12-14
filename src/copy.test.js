@@ -37,3 +37,17 @@ test('every closet item has a Hebrew label', async () => {
   const { ITEMS } = await import('./engine/closet');
   for (const item of ITEMS) expect(copy.CLOSET_COPY.itemLabels[item.id]).toBeTruthy();
 });
+
+test('story templates: the right number per operation, each with its placeholders', async () => {
+  const { STORY_TEMPLATE_COUNT, STORY_OBJECTS } = await import('./engine/puzzles');
+  for (const [op, count] of Object.entries(STORY_TEMPLATE_COUNT)) {
+    const list = copy.PUZZLE_COPY.stories[op];
+    expect(list).toHaveLength(count);
+    for (const t of list) {
+      expect(t).toContain('{a}');
+      expect(t).toContain('{b}');
+      expect(t.includes('{to}') || t.includes('{the}')).toBe(true);
+    }
+  }
+  for (const o of STORY_OBJECTS) expect(copy.PUZZLE_COPY.objects[o]).toBeTruthy();
+});
