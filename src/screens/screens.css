@@ -238,3 +238,58 @@
 .profile-form .choice-row { flex-wrap: nowrap; gap: 6px; }
 .profile-form .choice-row .kid-btn { flex: 1; min-width: 0; padding: 4px 0; font-size: 1.2rem; }
 .profile-form .char-tile { padding: 4px; }
+
+/* Stage */
+.stage { gap: 12px; }
+.stage-top { display: flex; align-items: center; gap: 10px; }
+.progress { flex: 1; display: flex; gap: 4px; }
+.seg {
+    flex: 1;
+    height: 12px;
+    border: 3px solid #2f2f2f;
+    border-radius: 6px;
+    background: #fff;
+}
+.seg.filled { background: #ffe66d; }
+.stage-card { margin: 4px 0; }
+.bubble.reveal { background: #c9e7ff; }
+.shake { animation: shake 300ms; }
+.pop { animation: pop 300ms; }
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+}
+@keyframes pop {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.08); }
+}
+.choice-tiles {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: auto;
+}
+.choice-tile, .choice-slot-empty { min-height: 80px; border-radius: 18px; }
+.choice-tile {
+    border: 4px solid #2f2f2f;
+    box-shadow: 4px 4px 0 #2f2f2f;
+    font-family: inherit;
+    font-size: 2.2rem;
+    font-weight: bold;
+    color: #2f2f2f;
+    cursor: pointer;
+}
+.choice-tile:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #2f2f2f; }
+.choice-tile.slot-0 { background: #ff6b6b; }
+.choice-tile.slot-1 { background: #4ecdc4; }
+.choice-tile.slot-2 { background: #ffe66d; }
+.choice-tile.slot-3 { background: #ffffff; }
+.choice-slot-empty { border: 4px dashed rgba(47, 47, 47, .2); }
+.stage .number-pad { margin-top: auto; }
+.stage-summary { align-items: center; justify-content: center; gap: 16px; text-align: center; }
+.summary-stars { display: flex; gap: 8px; font-size: 3.5rem; }
+.summary-stars .faded { opacity: .25; }
+.stage-btn { background: #ffe66d; }
+.stage-pet { flex: 1; flex-direction: column-reverse; justify-content: center; }
+.summary-continue { align-self: stretch; }

@@ -43,3 +43,16 @@ export const FREE_PRACTICE_COPY = {
     deleteAria: 'מחיקה',
     checkAria: 'בדיקה',
 };
+
+export const STAGE_COPY = {
+    tempButton: '⭐ שלב לדוגמה',
+    exitAria: 'יציאה',
+    correct: ['הצלחנו! 🎉', 'יש! ⭐', 'איזה יופי! 💪', 'מעולה! 🌟'],
+    wrong: ['כמעט! ננסה שוב? 🙂', 'עוד ניסיון קטן 💪'],
+    reveal: 'התשובה היא {answer}. נחזור אליה עוד מעט 💡',
+    start: 'יאללה, נתחיל! 🚀',
+    doneTitle: 'איזה יופי, סיימנו! 🎉',
+    continue: 'המשך',
+    deleteAria: 'מחיקה',
+    checkAria: 'בדיקה',
+};
