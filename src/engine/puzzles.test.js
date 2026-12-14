@@ -83,3 +83,9 @@ test('stories never use 1 or 0 (no "1 דגים")', () => {
     }
   });
 });
+
+test('grade-1 sequences only go up', () => {
+  SKILLS.filter((s) => s.grade === 1).forEach(({ id }) => {
+    for (let i = 0; i < 300; i++) expect(makePuzzle(id, 'sequence', seededRng(i)).step).toBeGreaterThan(0);
+  });
+});

@@ -110,7 +110,7 @@ export const PUZZLE_COPY = {
         '+': [
             '{to} היו {a} {things}, וקיבל עוד {b}. כמה {things} יש לו עכשיו?',
             '{the} מצא {a} {things} בבוקר ועוד {b} בערב. כמה {things} מצא בסך הכול?',
-            '{to} היו {a} {things} בסל. חבר הביא לו עוד {b}. כמה {things} יש בסל?',
+            '{to} היו {a} {things} בקופסה. חבר הביא לו עוד {b}. כמה {things} יש בקופסה?',
             '{the} אסף {a} {things}, ואחר כך אסף עוד {b}. כמה {things} אסף?',
             'על השולחן של {the} היו {a} {things}, והוא הוסיף עוד {b}. כמה {things} יש על השולחן?',
         ],
@@ -119,7 +119,7 @@ export const PUZZLE_COPY = {
             '{to} היו {a} {things}. {b} {things} נפלו ואבדו. כמה {things} נשארו?',
             '{the} אסף {a} {things} ונתן {b} לחברים. כמה {things} נשארו לו?',
             'בקופסה של {the} היו {a} {things}. הוא הוציא {b}. כמה {things} נשארו בקופסה?',
-            '{the} ראה {a} {things} בגינה. {b} {things} נלקחו. כמה {things} נשארו בגינה?',
+            '{the} ראה {a} {things} על השולחן. {b} {things} נלקחו. כמה {things} נשארו על השולחן?',
         ],
         '×': [
             '{to} יש {a} קופסאות, ובכל קופסה {b} {things}. כמה {things} יש לו בסך הכול?',
@@ -128,7 +128,7 @@ export const PUZZLE_COPY = {
         ],
         '÷': [
             '{the} חילק {a} {things} שווה בשווה ל-{b} חברים. כמה {things} קיבל כל חבר?',
-            '{the} סידר {a} {things} בשווה ב-{b} קופסאות. כמה {things} יש בכל קופסה?',
+            '{the} סידר {a} {things} באופן שווה ב-{b} קופסאות. כמה {things} יש בכל קופסה?',
             '{the} רוצה לשים {a} {things} ב-{b} שורות שוות. כמה {things} יהיו בכל שורה?',
         ],
     },
