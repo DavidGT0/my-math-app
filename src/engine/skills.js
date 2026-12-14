@@ -106,8 +106,8 @@ export function shuffle(list, rng) {
 }
 
 // Four distinct answers: the right one plus three plausible mistakes.
-export function makeChoices({ op, a, b, answer }, rng = Math.random) {
-  const raw = [answer + 1, answer - 1, answer + 2, answer - 2, answer + 10, answer - 10];
+export function makeChoices({ op, a, b, answer }, rng = Math.random, extra = []) {
+  const raw = [answer + 1, answer - 1, answer + 2, answer - 2, answer + 10, answer - 10, ...extra];
   if (op === '×') raw.push(a * (b + 1), a * (b - 1), a + b);
   if (op === '+') raw.push(Math.abs(a - b));
   if (op === '-') raw.push(a + b);
