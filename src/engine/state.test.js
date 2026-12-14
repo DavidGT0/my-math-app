@@ -2,8 +2,9 @@ import { test, expect, describe } from 'vitest';
 import {
   MAX_PROFILES, NAME_MAX_LENGTH, GRADES, CHARACTER_IDS,
   createInitialState, normalizeState, validateProfileInput,
-  addProfile, updateProfile, deleteProfile, getProfile, recordFreePracticeRound, recordStage, stageReward,
+  addProfile, updateProfile, deleteProfile, getProfile, recordFreePracticeRound, recordStage, stageReward, buyItem, toggleWear,
 } from './state';
+import { createCloset } from './closet';
 import { createJourney } from './journey';
 import { createBrain } from './brain';
 
@@ -254,5 +255,61 @@ describe('journey and stars on each profile', () => {
     const p = getProfile(recordStage(s, 'a', results), 'a');
     expect(p.journey).toBe(getProfile(s, 'a').journey);
     expect(p.stars).toEqual({ balance: 0, total: 0 });
+  });
+});
+
+describe('the closet', () => {
+  const rich = (balance, total = balance, extra = {}) => {
+    const s = withProfiles(['נועה']);
+    return { ...s, profiles: [{ ...s.profiles[0], stars: { balance, total }, ...extra }] };
+  };
+  const closetOf = (s) => getProfile(s, 'a').closet;
+
+  test('new and older profiles get an empty closet', () => {
+    expect(closetOf(withProfiles(['נועה']))).toEqual(createCloset());
+    expect(normalizeState({ profiles: [{ id: 'a', name: 'א', grade: 1 }] }).profiles[0].closet).toEqual(createCloset());
+  });
+
+  test('buying pays from the balance only and wears the item', () => {
+    const res = buyItem(rich(20, 50), 'a', 'cap');
+    expect(res.ok).toBe(true);
+    expect(getProfile(res.state, 'a').stars).toEqual({ balance: 5, total: 50 });
+    expect(closetOf(res.state)).toEqual({ owned: ['cap'], worn: { head: 'cap', face: null, neck: null } });
+  });
+
+  test('buying fails without changing anything', () => {
+    const poor = rich(9);
+    expect(buyItem(poor, 'a', 'partyHat')).toEqual({ ok: false, error: 'not-enough-stars' });
+    const owned = buyItem(rich(50), 'a', 'cap').state;
+    expect(buyItem(owned, 'a', 'cap')).toEqual({ ok: false, error: 'owned' });
+    expect(buyItem(rich(500), 'a', 'leafCrown')).toEqual({ ok: false, error: 'special' });
+    expect(buyItem(rich(500), 'a', 'nope')).toEqual({ ok: false, error: 'unknown' });
+    expect(buyItem(rich(500), 'zz', 'cap')).toEqual({ ok: false, error: 'unknown' });
+  });
+
+  test('toggleWear puts on, swaps and takes off', () => {
+    let s = buyItem(rich(100), 'a', 'cap').state;
+    s = buyItem(s, 'a', 'crown').state;
+    expect(closetOf(s).worn.head).toBe('crown');
+    s = toggleWear(s, 'a', 'cap');
+    expect(closetOf(s).worn.head).toBe('cap');
+    s = toggleWear(s, 'a', 'cap');
+    expect(closetOf(s).worn.head).toBeNull();
+    expect(toggleWear(s, 'a', 'scarf')).toBe(s);
+    expect(toggleWear(s, 'a', 'leafCrown')).toBe(s);
+  });
+
+  test('a special item can be worn once its world is finished', () => {
+    const done = rich(0, 0, { journey: { forest: Array(30).fill(1), sea: [], space: [] } });
+    expect(closetOf(toggleWear(done, 'a', 'leafCrown')).worn.head).toBe('leafCrown');
+  });
+
+  test('stageReward tells when the character grows or a special item arrives', () => {
+    const at = (total, forest = []) => getProfile(rich(total, total, { journey: { forest, sea: [], space: [] } }), 'a');
+    expect(stageReward(at(28), { worldId: 'forest', index: 0, stars: 3 }).grew).toBe(true);
+    expect(stageReward(at(31), { worldId: 'forest', index: 0, stars: 3 }).grew).toBe(false);
+    expect(stageReward(at(98, [3, 3, 3, 3]), { worldId: 'forest', index: 4, stars: 1 }).grew).toBe(true);
+    expect(stageReward(at(10), { worldId: 'forest', index: 0, stars: 3 }).special).toBeNull();
+    expect(stageReward(at(100, Array(29).fill(2)), { worldId: 'forest', index: 29, stars: 2 }).special).toBe('leafCrown');
   });
 });
