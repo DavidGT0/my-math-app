@@ -1,0 +1,67 @@
+// One stage: 8 questions, retries, showing the answer after two misses,
+// and stars from the questions answered right on the first try.
+
+const WRONG_BEFORE_REVEAL = 2;
+
+const byId = (state, id) => state.questions.find((q) => q.id === id);
+
+function choicesFor(state, queue) {
+  const head = queue.length ? byId(state, queue[0]) : null;
+  return head?.choices ? [...head.choices] : null;
+}
+
+function withQueue(state, queue, changes) {
+  return { ...state, ...changes, queue, attempts: 0, remainingChoices: choicesFor(state, queue) };
+}
+
+export function startStage(questions) {
+  const base = { questions, queue: questions.map((q) => q.id), attempts: 0, requeued: [], firstTry: {}, done: 0 };
+  return { ...base, remainingChoices: choicesFor(base, base.queue) };
+}
+
+export function currentQuestion(state) {
+  return state.queue.length ? byId(state, state.queue[0]) : null;
+}
+
+export function isStageDone(state) {
+  return state.queue.length === 0;
+}
+
+export function stageAnswer(state, value) {
+  const q = currentQuestion(state);
+  if (!q) return { state, event: 'correct' };
+  const firstTry = { ...state.firstTry };
+  const rest = state.queue.slice(1);
+
+  if (value === q.answer) {
+    firstTry[q.id] ??= true;
+    return { state: withQueue(state, rest, { firstTry, done: state.done + 1 }), event: 'correct' };
+  }
+
+  firstTry[q.id] ??= false;
+  const attempts = state.attempts + 1;
+  if (attempts < WRONG_BEFORE_REVEAL) {
+    const remainingChoices = state.remainingChoices && state.remainingChoices.filter((c) => c !== value);
+    return { state: { ...state, firstTry, attempts, remainingChoices }, event: 'wrong' };
+  }
+  if (!state.requeued.includes(q.id)) {
+    const next = withQueue(state, [...rest, q.id], { firstTry, requeued: [...state.requeued, q.id] });
+    return { state: next, event: 'reveal' };
+  }
+  return { state: withQueue(state, rest, { firstTry, done: state.done + 1 }), event: 'reveal' };
+}
+
+export function starsFor(n) {
+  if (n >= 7) return 3;
+  if (n >= 5) return 2;
+  return 1;
+}
+
+export function stageResults(state) {
+  if (!isStageDone(state)) return null;
+  const results = state.questions.map((q) => ({
+    exercise: q, mode: q.mode, firstTryCorrect: state.firstTry[q.id] === true,
+  }));
+  const firstTryCorrectCount = results.filter((r) => r.firstTryCorrect).length;
+  return { results, firstTryCorrectCount, stars: starsFor(firstTryCorrectCount) };
+}
