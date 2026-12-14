@@ -100,12 +100,14 @@ export function planStage(brain, rng = Math.random) {
   const known = others.filter((id) => brain.mastery[id] >= WEAK_BELOW);
   const weak = others.filter((id) => brain.mastery[id] < WEAK_BELOW);
 
+  // A puzzle built from a+b also counts as a+b, so a story never gives away an exercise of the same stage.
+  const keysOf = (q) => (q.op ? [questionKey(q), exerciseKey(q)] : [questionKey(q)]);
   const used = new Set();
   const exercises = [];
-  const take = (q) => { used.add(questionKey(q)); exercises.push(q); };
+  const take = (q) => { keysOf(q).forEach((k) => used.add(k)); exercises.push(q); };
   const unique = (make) => {
     let q = make();
-    for (let i = 0; i < MAX_RETRIES && used.has(questionKey(q)); i++) q = make();
+    for (let i = 0; i < MAX_RETRIES && keysOf(q).some((k) => used.has(k)); i++) q = make();
     take(q);
   };
   const fresh = (skillId) => unique(() => ({ ...generateForSkill(skillId, rng), kind: 'exercise' }));
@@ -137,7 +139,8 @@ export function planStage(brain, rng = Math.random) {
   const ordered = [exercises[0], ...shuffle(exercises.slice(1), rng)];
   return ordered.map((e, i) => {
     const mode = answerMode(brain, e.skill);
-    const base = isPuzzle(e) && e.kind !== 'story' ? { answer: e.answer } : e;
+    const base = e.kind === 'sequence' ? { answer: e.answer, grain: Math.abs(e.step) }
+      : e.kind === 'missing' ? { answer: e.answer } : e;
     return { ...e, id: `q${i}`, mode, choices: mode === 'choice' ? makeChoices(base, rng, e.extraChoices ?? []) : null };
   });
 }

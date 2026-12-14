@@ -73,3 +73,13 @@ test('puzzleKey tells different puzzles apart', () => {
   expect(keys.size).toBeGreaterThan(20);
   expect(puzzleKey(makePuzzle('add10', 'story', seededRng(1)))).toMatch(/^story\|/);
 });
+
+test('stories never use 1 or 0 (no "1 דגים")', () => {
+  SKILLS.filter((s) => puzzleKindsFor(s.id).some((k) => k.kind === 'story')).forEach(({ id }) => {
+    for (let i = 0; i < 500; i++) {
+      const p = makePuzzle(id, 'story', seededRng(i));
+      expect(p.a).toBeGreaterThanOrEqual(2);
+      expect(p.b).toBeGreaterThanOrEqual(2);
+    }
+  });
+});

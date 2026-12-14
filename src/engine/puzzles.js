@@ -61,15 +61,20 @@ function makeSequence(skill, rng) {
     signed = -step;
   }
   const answer = values[4];
-  const half = Math.round(step / 2);
+  // The last shown term and the term after the answer: wrong, but on the same jumps.
   return {
     skill, kind: 'sequence', terms: values.slice(0, 4), step: signed, answer,
-    extraChoices: [values[3], answer + half, answer - half].filter((n) => n !== answer),
+    extraChoices: [values[3], answer + signed],
   };
 }
 
+// A story never uses 0 or 1: "1 דגים נפלו" would need a singular form.
+const MAX_STORY_TRIES = 100;
+
 function makeStory(skill, rng) {
-  const { op, a, b, answer } = generateForSkill(skill, rng);
+  let ex = generateForSkill(skill, rng);
+  for (let i = 0; i < MAX_STORY_TRIES && (ex.a < 2 || ex.b < 2); i++) ex = generateForSkill(skill, rng);
+  const { op, a, b, answer } = ex;
   return {
     skill, kind: 'story', op, a, b, answer,
     template: int(rng, 0, STORY_TEMPLATE_COUNT[op] - 1),

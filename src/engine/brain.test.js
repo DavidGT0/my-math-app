@@ -210,3 +210,30 @@ test('a missed puzzle lowers mastery but is not replayed as a mistake', () => {
   expect(after.mastery.add10).toBe(42);
   expect(after.mistakes).toEqual([]);
 });
+
+const brainAt = (skillId) => {
+  const upTo = SKILLS.findIndex((s) => s.id === skillId);
+  return { mastery: Object.fromEntries(SKILLS.slice(0, upTo + 1).map((s, i) => [s.id, i === upTo ? 0 : KNOWN_START])), mistakes: [] };
+};
+
+test('wrong choices in a sequence follow the sequence jump', () => {
+  let checked = 0;
+  for (const { id } of SKILLS) {
+    for (let seed = 0; seed < 150; seed++) {
+      planStage(brainAt(id), seededRng(seed)).filter((q) => q.kind === 'sequence' && q.choices).forEach((q) => {
+        checked++;
+        q.choices.forEach((c) => expect(Math.abs(c - q.answer) % Math.abs(q.step)).toBe(0));
+      });
+    }
+  }
+  expect(checked).toBeGreaterThan(200);
+});
+
+test('a puzzle never reuses the numbers of an exercise in the same stage', () => {
+  for (let seed = 0; seed < 300; seed++) {
+    const qs = planStage(createBrain(1), seededRng(seed));
+    const exercises = new Set(qs.filter((q) => q.kind === 'exercise').map((q) => `${q.op}|${q.a}|${q.b}`));
+    qs.filter((q) => q.kind === 'story' || q.kind === 'missing')
+      .forEach((q) => expect(exercises.has(`${q.op}|${q.a}|${q.b}`)).toBe(false));
+  }
+});
