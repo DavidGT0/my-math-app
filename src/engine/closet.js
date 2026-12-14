@@ -69,3 +69,8 @@ export function wornItems(closet, journey) {
   }
   return out;
 }
+
+/** How a player's character looks right now: its growth and the items to draw. */
+export function lookOf(profile) {
+  return { growth: growthOf(profile.stars.total), worn: wornItems(profile.closet, profile.journey) };
+}
