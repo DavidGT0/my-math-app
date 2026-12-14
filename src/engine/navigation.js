@@ -2,7 +2,8 @@
 
 /**
  * @typedef {{name: 'picker'} | {name: 'profile-form', editingId?: string}
- *   | {name: 'home', profileId: string} | {name: 'free-practice', profileId: string}} Screen
+ *   | {name: 'home', profileId: string} | {name: 'free-practice', profileId: string}
+ *   | {name: 'stage', profileId: string}} Screen
  */
 
 /** @returns {Screen} */
@@ -15,7 +16,9 @@ export function backTarget(screen, profileCount) {
   switch (screen.name) {
     case 'profile-form': return profileCount > 0 ? { name: 'picker' } : null;
     case 'home': return { name: 'picker' };
-    case 'free-practice': return { name: 'home', profileId: screen.profileId };
+    case 'free-practice':
+    case 'stage':
+      return { name: 'home', profileId: screen.profileId };
     default: return null;
   }
 }

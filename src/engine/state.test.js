@@ -2,8 +2,9 @@ import { test, expect, describe } from 'vitest';
 import {
   MAX_PROFILES, NAME_MAX_LENGTH, GRADES, CHARACTER_IDS,
   createInitialState, normalizeState, validateProfileInput,
-  addProfile, updateProfile, deleteProfile, getProfile, recordFreePracticeRound,
+  addProfile, updateProfile, deleteProfile, getProfile, recordFreePracticeRound, recordStage,
 } from './state';
+import { createBrain } from './brain';
 
 const idMaker = () => { const ids = ['a', 'b', 'c', 'd', 'e']; return () => ids.shift(); };
 const now = () => 1000;
@@ -32,7 +33,7 @@ describe('addProfile', () => {
     const res = addProfile(createInitialState(), input('  נועה '), idMaker(), now);
     expect(res.ok).toBe(true);
     expect(res.profileId).toBe('a');
-    expect(getProfile(res.state, 'a')).toEqual({
+    expect(getProfile(res.state, 'a')).toMatchObject({
       id: 'a', name: 'נועה', grade: 2, character: 'dino', createdAt: 1000, freePracticeBest: 0,
     });
   });
@@ -95,7 +96,7 @@ test('updateProfile changes name, keeps best and createdAt', () => {
   s = recordFreePracticeRound(s, 'a', { score: 9, timed: true });
   const res = updateProfile(s, 'a', { name: 'נועי', grade: 3, character: 'owl' });
   expect(res.ok).toBe(true);
-  expect(getProfile(res.state, 'a')).toEqual({
+  expect(getProfile(res.state, 'a')).toMatchObject({
     id: 'a', name: 'נועי', grade: 3, character: 'owl', createdAt: 1000, freePracticeBest: 9,
   });
 });
@@ -147,4 +148,40 @@ describe('normalizeState', () => {
 test('normalizeState drops empty and duplicate ids', () => {
   const s = normalizeState({ profiles: [{ id: '', name: 'x' }, { id: 'a', name: 'ראשון' }, { id: 'a', name: 'כפול' }] });
   expect(s.profiles.map((p) => [p.id, p.name])).toEqual([['a', 'ראשון']]);
+});
+
+describe('the brain on each profile', () => {
+  test('a new profile gets a brain for its grade', () => {
+    const res = addProfile(createInitialState(), input('נועה', { grade: 3 }), idMaker(), now);
+    expect(getProfile(res.state, 'a').brain).toEqual(createBrain(3));
+  });
+
+  test('a profile saved before phase 2 gets a brain from its grade', () => {
+    const s = normalizeState({ profiles: [{ id: 'a', name: 'נועה', grade: 2, character: 'owl' }] });
+    expect(s.profiles[0].brain).toEqual(createBrain(2));
+  });
+
+  test('raising the grade keeps what was learned', () => {
+    let s = addProfile(createInitialState(), input('נועה', { grade: 1 }), idMaker(), now).state;
+    s = { ...s, profiles: [{ ...s.profiles[0], brain: { mastery: { add10: 95 }, mistakes: [] } }] };
+    const brain = getProfile(updateProfile(s, 'a', input('נועה', { grade: 3 })).state, 'a').brain;
+    expect(brain.mastery.add10).toBe(95);
+    expect(brain.mastery.sub10).toBe(70);
+    expect(brain.mastery.mulTable).toBe(0);
+  });
+
+  test('keeping the grade keeps the same brain', () => {
+    const s = withProfiles(['נועה']);
+    const before = getProfile(s, 'a').brain;
+    expect(getProfile(updateProfile(s, 'a', input('נועי')).state, 'a').brain).toBe(before);
+  });
+
+  test('recordStage updates only that profile', () => {
+    const s = withProfiles(['א', 'ב']);
+    const exercise = { skill: 'tens100', op: '+', a: 10, b: 20, answer: 30 };
+    const after = recordStage(s, 'a', [{ exercise, mode: 'choice', firstTryCorrect: true }]);
+    expect(getProfile(after, 'a').brain.mastery.tens100).toBe(6);
+    expect(getProfile(after, 'b')).toBe(getProfile(s, 'b'));
+    expect(recordStage(s, 'zz', [])).toBe(s);
+  });
 });
